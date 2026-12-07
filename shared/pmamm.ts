@@ -8,6 +8,9 @@
  * (L_eff = L0 * sqrt(T - t)), then invert the curve
  *   x = L (u Phi(u) + phi(u) - u),  y = L (u Phi(u) + phi(u)),  u = (y - x) / L
  * with a 2% fee on the USDC leg.
+ *
+ * Portions follow pm-amm-helpers.ts from https://github.com/sparkfun-labs/pm-amm
+ * Copyright (c) 2026 MattDgn, MIT License (full text in THIRD_PARTY_NOTICES.md).
  */
 
 export const FEE_BPS = 200;

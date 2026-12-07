@@ -1,8 +1,9 @@
 # HYDRA Desk · pm-AMM
 
 An AI-agent market maker and trader for short-dated SOL price markets on the
-[pm-AMM](https://predict-pm-amm.dev) (Paradigm's prediction-market AMM, Solana program
-`GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`), plus a one-tap web page where anyone can trade
+pm-AMM: PREDICT's Solana implementation ([sparkfun-labs/pm-amm](https://github.com/sparkfun-labs/pm-amm))
+of [Paradigm's pm-AMM](https://www.paradigm.xyz/2024/11/pm-amm), devnet program
+`GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`, plus a one-tap web page where anyone can trade
 against it with a burner wallet.
 
 Built during the Solana Perps & Prediction Markets hackathon, Dec 2026.
@@ -74,7 +75,8 @@ shared/   dependency-free pm-AMM math: state at now, exact swap quotes, fair val
 ```
 
 The swap quote in `shared/pmamm.ts` reproduces the program's curve the same way the pm-AMM
-project's MIT-licensed `examples/helpers/pm-amm-helpers.ts` does (credited in the file).
+project's MIT-licensed `examples/helpers/pm-amm-helpers.ts` does; its notice is in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Run it
 
@@ -102,6 +104,9 @@ pnpm dev                   # http://localhost:5173
 pnpm build                 # static files in web/dist (deploy as-is, e.g. Vercel)
 ```
 
+Vercel: import the repo with the root directory left at the repo root; `vercel.json` sets
+`pnpm build` and output `web/dist` (the page imports `../shared`, so the build needs the whole repo).
+
 `VITE_RPC_URL` sets the page's devnet RPC (public; don't put a keyed URL into a static build you
 publish). The page reads the agent's markets on-chain (snapshot list plus a program scan filtered
 by the agent as authority) and shows the agent log from the exported snapshot, so the log on a
@@ -119,7 +124,7 @@ All times 2026-12-07 UTC. Markets: `3nek7F…` = [SOL > $60.50 at 18:37Z?](https
 
 | time | action | market | detail | tx |
 |---|---|---|---|---|
-| 18:30:36Z | faucet | … |  | [2Y7YV3xDkd…](https://solscan.io/tx/2Y7YV3xDkdf3ksjJqvgnpkzP22147g4RcY789HeTVtr8nuWTSXrDQFr5B7KYTYPH9RqujrpVoP2vLEDGKFAyCgQ1?cluster=devnet) |
+| 18:30:36Z | faucet | – |  | [2Y7YV3xDkd…](https://solscan.io/tx/2Y7YV3xDkdf3ksjJqvgnpkzP22147g4RcY789HeTVtr8nuWTSXrDQFr5B7KYTYPH9RqujrpVoP2vLEDGKFAyCgQ1?cluster=devnet) |
 | 18:30:41Z | create | 3nek7F… | SOL > $60.50 at 18:37Z? | [2ajPY7qZez…](https://solscan.io/tx/2ajPY7qZezhjNLQoKaDnsU9SvwVwer6Fcs1jnir864R9eCZXrg7UvMqdXrMbxzGc3QDAxz6k4MYtSJY7UER19Nca?cluster=devnet) |
 | 18:30:49Z | swap | 3nek7F… | usdcToYes 5.00 in, pm YES 0.766 → 0.783, fair 0.685 (manual) | [4sGjG67YQh…](https://solscan.io/tx/4sGjG67YQhDzkVbBaSGoej3Ku6QNUKT6JHSTK8s5E8ZRWEZsCjM7RZMmA3qgo5j5NLUiSK6mXu4eXFiaaVUtJAsx?cluster=devnet) |
 | 18:30:53Z | swap | 3nek7F… | usdcToNo 5.00 in, pm YES 0.783 → 0.728, fair 0.660 (manual) | [25tpf4iz66…](https://solscan.io/tx/25tpf4iz666KenS1fFY7Yd9Bfk8JCxd1LgYNqXs7WFSpGuM8MBp6UTkZR79MU3afxUaG6CT8kYQUKddLcGHSLth5?cluster=devnet) |
@@ -131,14 +136,14 @@ All times 2026-12-07 UTC. Markets: `3nek7F…` = [SOL > $60.50 at 18:37Z?](https
 | 18:33:37Z | swap | 3nek7F… | usdcToNo 10.00 in, pm YES 0.794 → 0.659, fair 0.502 (fair-value) | [3NKNotNj9x…](https://solscan.io/tx/3NKNotNj9x1hahYuHcvpTkRESGaja1tCKn9uprMutQHhdW87PLwnr247jp5MjHhKAhzNttYniqiqc8in2CWxbkba?cluster=devnet) |
 | 18:33:39Z | swap | 2MJNR3… | usdcToNo 10.00 in, pm YES 0.538 → 0.502, fair 0.497 (fair-value) | [4kbYPjGfjN…](https://solscan.io/tx/4kbYPjGfjNUCNQVMhX7qEQM5jtnXeGF7DoesLUbnxyJsJuSErZxGroZqJBqrD1qA4qM8PERNDNoD4eEFHwK2UnS8?cluster=devnet) |
 | 18:34:27Z | swap | 3nek7F… | usdcToNo 10.00 in, pm YES 0.659 → 0.540, fair 0.498 (fair-value) | [5dYMT6csen…](https://solscan.io/tx/5dYMT6csenxZa2DeVaYFGvbJTjzdGyfKkXvnddqr4vhu3spZG2iDK46Eoesd6ehvXMGdngym4GfWdYSQdsYVkT9y?cluster=devnet) |
+| 18:34:42Z | swap (browser burner) | 2MJNR3… | usdcToYes from a fresh burner in headless Chromium via the web page | [3go34qvNJj…](https://solscan.io/tx/3go34qvNJj8NeYA7ZY3mngriCygAPrNaqwSZz4W9Pvw3Y7k4qyfeGwE1bs9a9i4MtFb9TjhnrPsh8vJw7gJy2n8?cluster=devnet) |
 | 18:35:14Z | swap | 3nek7F… | usdcToNo 7.84 in, pm YES 0.540 → 0.451, fair 0.439 (fair-value) | [xiyaJdBxVA…](https://solscan.io/tx/xiyaJdBxVAxgPa1dFL8PZH6XN5treq5JoqVEMe8TeRJmF3RfEAp57szaQMn5zWZXcsdzoTMUVSVSWq5RHQ5U6C3?cluster=devnet) |
 | 18:36:03Z | swap | 2MJNR3… | usdcToNo 10.00 in, pm YES 0.519 → 0.483, fair 0.472 (fair-value) | [2ccRXCThub…](https://solscan.io/tx/2ccRXCThub8rEfvVGTD4JYGjigQgFeXoJWjWxeQUXtGAsRPTVjrrrG6DaVW5vB1sJ4k9yz8ihZJTMAFmK6oygk7C?cluster=devnet) |
 | 18:38:23Z | resolve | 3nek7F… | strike $60.5, spot $60.461 (jupiter-price-v3, 42 s after expiry) → NO | [31UHKcwAjL…](https://solscan.io/tx/31UHKcwAjLeZbjQZct2oDVy5xMpW1Utsw9XE4fDjikGH9QSokMYo46kWUUNJeqwKxZitUxrsZuPSuMLzd6pg3pJz?cluster=devnet) |
 | 18:38:25Z | claim | 3nek7F… | 76.00 winning NO tokens | [2WDFd4VuDC…](https://solscan.io/tx/2WDFd4VuDC4YqoiNpxsBXB4Zmb8xhw2XuGSccYEKWLqkW59uog2Es8oUKxZE86eDVFo3Fi1HRAqbzSjWeRNaY7fA?cluster=devnet) |
 | 18:38:26Z | claim-lp-residuals | 3nek7F… |  | [59prDMyWeu…](https://solscan.io/tx/59prDMyWeuwHjUh6r5njnPM8ftpVLjqBdCe83qsVqxLVDhVczvjhKevTq8RngpQcwhsNTVv2GxxRa2urpwsW393T?cluster=devnet) |
-| 18:34:42Z | swap (browser burner) | 2MJNR3… | usdcToYes from a fresh burner in headless Chromium via the web page | [3go34qvNJj…](https://solscan.io/tx/3go34qvNJj8NeYA7ZY3mngriCygAPrNaqwSZz4W9Pvw3Y7k4qyfeGwE1bs9a9i4MtFb9TjhnrPsh8vJw7gJy2n8?cluster=devnet) |
 
-Note on the 18:32:58Z sell: it unwound a full NO position and pushed the price from 0.526 to 0.795, well past the 0.641 fair value. That was a cage gap, and it was fixed right after (commit "cage clamps sell size and refuses trades that push price past fair value"). The later trades show the fix at work: the 18:35:14Z buy was resized from 10 to 7.84 mUSDC, and the open cap and last-60 s rule refused further trades (logged as `skip`). The "manual" rows were placed with `pnpm agent trade` to exercise both swap directions before the loop started.
+Note on three early trades: the buys at 18:31:22Z (0.709 → 0.613, fair 0.626) and 18:32:10Z (0.613 → 0.526, fair 0.567) and the full NO sell at 18:32:58Z (0.526 → 0.795, fair 0.641) each pushed the price past fair value. That was a cage gap; the fix ("cage clamps sell size and refuses trades that push price past fair value") shipped right after, before the run that produced the later rows. What the later log shows directly is the open-cap rule (the 18:35:14Z buy clamped from 10 to 7.84 mUSDC, then "open cap reached (30.00/30)") and the last-60 s rule (logged as `skip`); no logged trade has needed the past-fair halving yet. The "manual" rows were placed with `pnpm agent trade` to exercise both swap directions before the loop started.
 
 ## Honest limits
 
