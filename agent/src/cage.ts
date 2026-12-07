@@ -19,7 +19,8 @@ export type CageResult = { ok: true; order: Order; notes: string[] } | { ok: fal
  *  - no trades in the last NO_TRADE_LAST_SECS before expiry
  *  - the post-trade price must stay inside [0.02, 0.98]
  *  - minOutput from the exact pm-AMM quote minus SLIPPAGE_BPS
- *  - sells limited to tokens actually held
+ *  - sells limited to tokens actually held and to MAX_TRADE_USDC worth
+ *  - size halved until the trade does not push the price past the decider's fair value
  */
 export function cage(p: Proposal, m: RawMarket, openUsdc: number, holding: { yes: number; no: number }): CageResult {
   if (p.action === "hold") return { ok: false, reason: `hold: ${p.reason}` };
@@ -42,7 +43,25 @@ export function cage(p: Proposal, m: RawMarket, openUsdc: number, holding: { yes
     if (amountIn < 1e5) return { ok: false, reason: "nothing to sell" };
     direction = p.side === "yes" ? "yesToUsdc" : "noToUsdc";
   }
-  const q = quote(m, direction, amountIn);
+  if (p.action === "sell") {
+    // sell at most MAX_TRADE_USDC worth per trade
+    const px = p.side === "yes" ? s.price : 1 - s.price;
+    const cap = Math.floor((cfg.maxTradeUsdc * 1e6) / Math.max(px, 0.01));
+    if (amountIn > cap) {
+      notes.push(`sell clamped ${amountIn} -> ${cap}`);
+      amountIn = cap;
+    }
+  }
+  // never push the pm-AMM price past the decider's fair value: halve until it doesn't
+  const crosses = (after: number) =>
+    direction === "usdcToYes" || direction === "noToUsdc" ? after > p.fair : after < p.fair;
+  let q = quote(m, direction, amountIn);
+  for (let i = 0; i < 8 && crosses(q.priceAfter); i++) {
+    amountIn = Math.floor(amountIn / 2);
+    q = quote(m, direction, amountIn);
+  }
+  if (crosses(q.priceAfter)) return { ok: false, reason: `trade would push price past fair ${p.fair.toFixed(3)}` };
+  if (direction.startsWith("usdcTo") ? amountIn < 1e6 : amountIn < 1e5) return { ok: false, reason: "edge too small after overshoot clamp" };
   if (q.priceAfter < cfg.minPrice || q.priceAfter > cfg.maxPrice) {
     return { ok: false, reason: `price after ${q.priceAfter.toFixed(3)} outside [${cfg.minPrice}, ${cfg.maxPrice}]` };
   }

@@ -89,6 +89,10 @@ async function execute(client: PmAmmClient, rec: MarketRecord, p: Proposal, deci
   const verdict = cage(p, raw, openUsdc(rec.marketPda), { yes: b.yes, no: b.no });
   const pm = marketState(raw).price;
   if (!verdict.ok) {
+    if (p.action === "hold") {
+      console.log(`hold ${rec.name} pm ${pm.toFixed(3)} fair ${p.fair?.toFixed(3)} spot ${spot.price.toFixed(3)}`);
+      return;
+    }
     logAction({ type: "skip", market: rec.marketPda, decider, proposal: p, pmPriceYes: pm, spot: spot.price, source: spot.source, sigmaAnnual: cfg.sigmaAnnual, cage: verdict.reason });
     return;
   }
