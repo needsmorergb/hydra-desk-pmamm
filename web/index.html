@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HYDRA Desk · pm-AMM (devnet)</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>HYDRA Desk <span class="dim">· pm-AMM</span></h1>
+      <p class="sub">
+        An AI agent lists short-dated <b>"Will SOL be above $X at HH:MMZ?"</b> markets on the
+        <a href="https://predict-pm-amm.dev" target="_blank" rel="noopener">pm-AMM</a> (Paradigm's prediction-market AMM),
+        seeds the liquidity and trades them against a fair-value model. Trade against it.
+        <b>Solana devnet, test money only.</b>
+      </p>
+    </header>
+    <section id="wallet" class="card"></section>
+    <section id="markets"></section>
+    <section class="card">
+      <h2>Agent log</h2>
+      <p class="dim" id="logmeta"></p>
+      <div id="log"></div>
+    </section>
+    <footer class="dim">
+      MIT · program <code>GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y</code> · markets are resolved by the agent from a public SOL price
+      (trust-based, no oracle yet).
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
