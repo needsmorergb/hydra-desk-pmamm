@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 
 export default defineConfig({
+  base: "./",
   // one copy of the Solana libs, or PublicKey instanceof checks break
   resolve: { dedupe: ["@solana/web3.js", "@anchor-lang/core", "@solana/spl-token", "buffer"] },
   define: { "process.env": {} },
