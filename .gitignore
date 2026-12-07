@@ -1,0 +1,10 @@
+node_modules/
+dist/
+keys/
+*.keypair.json
+.env
+.env.*
+!.env.example
+*.log
+agent/data/*.sqlite
+.DS_Store

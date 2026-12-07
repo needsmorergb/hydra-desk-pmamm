@@ -1,0 +1,12 @@
+{
+  "name": "hydra-desk-pmamm",
+  "private": true,
+  "license": "MIT",
+  "packageManager": "pnpm@9.15.4",
+  "scripts": {
+    "agent": "pnpm --filter ./agent run cli",
+    "build": "pnpm --filter ./web run build",
+    "dev": "pnpm --filter ./web run dev",
+    "typecheck": "pnpm -r run typecheck"
+  }
+}
