@@ -10,7 +10,14 @@
     "sigmaAnnual": 0.7,
     "initialPriceBps": 7664,
     "seedUsdc": 100,
-    "createSig": "2ajPY7qZezhjNLQoKaDnsU9SvwVwer6Fcs1jnir864R9eCZXrg7UvMqdXrMbxzGc3QDAxz6k4MYtSJY7UER19Nca"
+    "createSig": "2ajPY7qZezhjNLQoKaDnsU9SvwVwer6Fcs1jnir864R9eCZXrg7UvMqdXrMbxzGc3QDAxz6k4MYtSJY7UER19Nca",
+    "resolved": {
+      "side": "no",
+      "spot": 60.46124363666259,
+      "source": "jupiter-price-v3",
+      "at": "2026-12-07T18:38:22.803Z",
+      "sig": "31UHKcwAjLeZbjQZct2oDVy5xMpW1Utsw9XE4fDjikGH9QSokMYo46kWUUNJeqwKxZitUxrsZuPSuMLzd6pg3pJz"
+    }
   },
   {
     "marketId": 172088465899627,

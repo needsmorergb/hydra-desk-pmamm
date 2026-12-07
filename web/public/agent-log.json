@@ -1,6 +1,6 @@
 {
  "agent": "4BVdhDkJ2p5N4L1zSQGDRcW4dHkBfsU79E3b4b8RycAr",
- "exportedAt": "2026-12-07T18:32:59.529Z",
+ "exportedAt": "2026-12-07T18:38:49.354Z",
  "markets": [
   {
    "marketId": 151601002892036,
@@ -13,7 +13,14 @@
    "sigmaAnnual": 0.7,
    "initialPriceBps": 7664,
    "seedUsdc": 100,
-   "createSig": "2ajPY7qZezhjNLQoKaDnsU9SvwVwer6Fcs1jnir864R9eCZXrg7UvMqdXrMbxzGc3QDAxz6k4MYtSJY7UER19Nca"
+   "createSig": "2ajPY7qZezhjNLQoKaDnsU9SvwVwer6Fcs1jnir864R9eCZXrg7UvMqdXrMbxzGc3QDAxz6k4MYtSJY7UER19Nca",
+   "resolved": {
+    "side": "no",
+    "spot": 60.46124363666259,
+    "source": "jupiter-price-v3",
+    "at": "2026-12-07T18:38:22.803Z",
+    "sig": "31UHKcwAjLeZbjQZct2oDVy5xMpW1Utsw9XE4fDjikGH9QSokMYo46kWUUNJeqwKxZitUxrsZuPSuMLzd6pg3pJz"
+   }
   },
   {
    "marketId": 172088465899627,
@@ -211,6 +218,209 @@
    "priceAfter": 0.7948360925439918,
    "cageNotes": [],
    "sig": "EhAKZzhVT3VPN6KdZ7GLvPN69hcPJKwfqZyHdT6HjxPq4QQpM6G7NT9JS2fukp3LGKA3ZrApGA5fCtZ21Z6dtBZ"
+  },
+  {
+   "ts": "2026-12-07T18:33:37.772Z",
+   "type": "swap",
+   "market": "3nek7F8CkYntv2XtBQHMudL9uNeti7SQRB8Ca7Fqd5AC",
+   "decider": "fair-value",
+   "proposal": {
+    "action": "buy",
+    "side": "no",
+    "usdc": 10,
+    "fair": 0.5017017829394903,
+    "reason": "NO cheap: fair 0.502 vs pm 0.794"
+   },
+   "pmPriceYes": 0.7940782895478173,
+   "spot": 60.50061719414653,
+   "source": "jupiter-price-v3",
+   "sigmaAnnual": 0.7,
+   "direction": "usdcToNo",
+   "amountIn": 10000000,
+   "minOutput": 35843888,
+   "expectedOut": 36205948,
+   "priceAfter": 0.6589153531501196,
+   "cageNotes": [],
+   "sig": "3NKNotNj9x1hahYuHcvpTkRESGaja1tCKn9uprMutQHhdW87PLwnr247jp5MjHhKAhzNttYniqiqc8in2CWxbkba"
+  },
+  {
+   "ts": "2026-12-07T18:33:39.605Z",
+   "type": "swap",
+   "market": "2MJNR32JmKk3Pm4dt6shkYEStx3XBKPJpdRmwGSt8Tqv",
+   "decider": "fair-value",
+   "proposal": {
+    "action": "buy",
+    "side": "no",
+    "usdc": 10,
+    "fair": 0.4973054040543384,
+    "reason": "NO cheap: fair 0.497 vs pm 0.538"
+   },
+   "pmPriceYes": 0.5381999700214074,
+   "spot": 60.50061719414653,
+   "source": "jupiter-price-v3",
+   "sigmaAnnual": 0.7,
+   "direction": "usdcToNo",
+   "amountIn": 10000000,
+   "minOutput": 20207267,
+   "expectedOut": 20411381,
+   "priceAfter": 0.5015233074465391,
+   "cageNotes": [],
+   "sig": "4kbYPjGfjNUCNQVMhX7qEQM5jtnXeGF7DoesLUbnxyJsJuSErZxGroZqJBqrD1qA4qM8PERNDNoD4eEFHwK2UnS8"
+  },
+  {
+   "ts": "2026-12-07T18:34:27.025Z",
+   "type": "swap",
+   "market": "3nek7F8CkYntv2XtBQHMudL9uNeti7SQRB8Ca7Fqd5AC",
+   "decider": "fair-value",
+   "proposal": {
+    "action": "buy",
+    "side": "no",
+    "usdc": 10,
+    "fair": 0.49756332566640943,
+    "reason": "NO cheap: fair 0.498 vs pm 0.659"
+   },
+   "pmPriceYes": 0.6594030780467748,
+   "spot": 60.49944843881159,
+   "source": "jupiter-price-v3",
+   "sigmaAnnual": 0.7,
+   "direction": "usdcToNo",
+   "amountIn": 10000000,
+   "minOutput": 24272354,
+   "expectedOut": 24517530,
+   "priceAfter": 0.5395876693561155,
+   "cageNotes": [],
+   "sig": "5dYMT6csenxZa2DeVaYFGvbJTjzdGyfKkXvnddqr4vhu3spZG2iDK46Eoesd6ehvXMGdngym4GfWdYSQdsYVkT9y"
+  },
+  {
+   "ts": "2026-12-07T18:35:14.987Z",
+   "type": "swap",
+   "market": "3nek7F8CkYntv2XtBQHMudL9uNeti7SQRB8Ca7Fqd5AC",
+   "decider": "fair-value",
+   "proposal": {
+    "action": "buy",
+    "side": "no",
+    "usdc": 10,
+    "fair": 0.4389523985028916,
+    "reason": "NO cheap: fair 0.439 vs pm 0.540"
+   },
+   "pmPriceYes": 0.5398619183793743,
+   "spot": 60.48602405223655,
+   "source": "jupiter-price-v3",
+   "sigmaAnnual": 0.7,
+   "direction": "usdcToNo",
+   "amountIn": 7837441,
+   "minOutput": 15072341,
+   "expectedOut": 15224587,
+   "priceAfter": 0.45118981809949504,
+   "cageNotes": [
+    "size clamped 10 -> 7.837441000000002"
+   ],
+   "sig": "xiyaJdBxVAxgPa1dFL8PZH6XN5treq5JoqVEMe8TeRJmF3RfEAp57szaQMn5zWZXcsdzoTMUVSVSWq5RHQ5U6C3"
+  },
+  {
+   "ts": "2026-12-07T18:36:01.597Z",
+   "type": "skip",
+   "market": "3nek7F8CkYntv2XtBQHMudL9uNeti7SQRB8Ca7Fqd5AC",
+   "decider": "fair-value",
+   "proposal": {
+    "action": "buy",
+    "side": "no",
+    "usdc": 10,
+    "fair": 0.22465053296516696,
+    "reason": "NO cheap: fair 0.225 vs pm 0.452"
+   },
+   "pmPriceYes": 0.4517360833294137,
+   "spot": 60.4433025802371,
+   "source": "jupiter-price-v3",
+   "sigmaAnnual": 0.7,
+   "cage": "open cap reached (30.00/30)"
+  },
+  {
+   "ts": "2026-12-07T18:36:03.415Z",
+   "type": "swap",
+   "market": "2MJNR32JmKk3Pm4dt6shkYEStx3XBKPJpdRmwGSt8Tqv",
+   "decider": "fair-value",
+   "proposal": {
+    "action": "buy",
+    "side": "no",
+    "usdc": 10,
+    "fair": 0.4718050577725873,
+    "reason": "NO cheap: fair 0.472 vs pm 0.519"
+   },
+   "pmPriceYes": 0.5188430960862084,
+   "spot": 60.4433025802371,
+   "source": "jupiter-price-v3",
+   "sigmaAnnual": 0.7,
+   "direction": "usdcToNo",
+   "amountIn": 10000000,
+   "minOutput": 19446155,
+   "expectedOut": 19642581,
+   "priceAfter": 0.48332334644861635,
+   "cageNotes": [],
+   "sig": "2ccRXCThub8rEfvVGTD4JYGjigQgFeXoJWjWxeQUXtGAsRPTVjrrrG6DaVW5vB1sJ4k9yz8ihZJTMAFmK6oygk7C"
+  },
+  {
+   "ts": "2026-12-07T18:36:49.356Z",
+   "type": "skip",
+   "market": "3nek7F8CkYntv2XtBQHMudL9uNeti7SQRB8Ca7Fqd5AC",
+   "decider": "fair-value",
+   "proposal": {
+    "action": "buy",
+    "side": "no",
+    "usdc": 10,
+    "fair": 0.013197161625219821,
+    "reason": "NO cheap: fair 0.013 vs pm 0.452"
+   },
+   "pmPriceYes": 0.4517360833294137,
+   "spot": 60.379398120168354,
+   "source": "jupiter-price-v3",
+   "sigmaAnnual": 0.7,
+   "cage": "inside last 60s"
+  },
+  {
+   "ts": "2026-12-07T18:37:36.016Z",
+   "type": "skip",
+   "market": "3nek7F8CkYntv2XtBQHMudL9uNeti7SQRB8Ca7Fqd5AC",
+   "decider": "fair-value",
+   "proposal": {
+    "action": "buy",
+    "side": "no",
+    "usdc": 10,
+    "fair": 0.012722095536031488,
+    "reason": "NO cheap: fair 0.013 vs pm 0.452"
+   },
+   "pmPriceYes": 0.4517360833294137,
+   "spot": 60.462332144535594,
+   "source": "jupiter-price-v3",
+   "sigmaAnnual": 0.7,
+   "cage": "inside last 60s"
+  },
+  {
+   "ts": "2026-12-07T18:38:23.897Z",
+   "type": "resolve",
+   "market": "3nek7F8CkYntv2XtBQHMudL9uNeti7SQRB8Ca7Fqd5AC",
+   "strike": 60.5,
+   "spot": 60.46124363666259,
+   "source": "jupiter-price-v3",
+   "spotAt": "2026-12-07T18:38:22.803Z",
+   "endTs": 1796668660,
+   "lateBySecs": 42,
+   "side": "no",
+   "sig": "31UHKcwAjLeZbjQZct2oDVy5xMpW1Utsw9XE4fDjikGH9QSokMYo46kWUUNJeqwKxZitUxrsZuPSuMLzd6pg3pJz"
+  },
+  {
+   "ts": "2026-12-07T18:38:25.498Z",
+   "type": "claim",
+   "market": "3nek7F8CkYntv2XtBQHMudL9uNeti7SQRB8Ca7Fqd5AC",
+   "side": "no",
+   "tokens": 75995109,
+   "sig": "2WDFd4VuDC4YqoiNpxsBXB4Zmb8xhw2XuGSccYEKWLqkW59uog2Es8oUKxZE86eDVFo3Fi1HRAqbzSjWeRNaY7fA"
+  },
+  {
+   "ts": "2026-12-07T18:38:26.402Z",
+   "type": "claim-lp-residuals",
+   "market": "3nek7F8CkYntv2XtBQHMudL9uNeti7SQRB8Ca7Fqd5AC",
+   "sig": "59prDMyWeuwHjUh6r5njnPM8ftpVLjqBdCe83qsVqxLVDhVczvjhKevTq8RngpQcwhsNTVv2GxxRa2urpwsW393T"
   }
  ]
 }
