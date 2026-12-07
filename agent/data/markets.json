@@ -1,0 +1,28 @@
+[
+  {
+    "marketId": 151601002892036,
+    "marketPda": "3nek7F8CkYntv2XtBQHMudL9uNeti7SQRB8Ca7Fqd5AC",
+    "name": "SOL > $60.50 at 18:37Z?",
+    "strike": 60.5,
+    "spotAtCreate": 60.612674117971906,
+    "priceSource": "jupiter-price-v3",
+    "endTs": 1796668660,
+    "sigmaAnnual": 0.7,
+    "initialPriceBps": 7664,
+    "seedUsdc": 100,
+    "createSig": "2ajPY7qZezhjNLQoKaDnsU9SvwVwer6Fcs1jnir864R9eCZXrg7UvMqdXrMbxzGc3QDAxz6k4MYtSJY7UER19Nca"
+  },
+  {
+    "marketId": 172088465899627,
+    "marketPda": "2MJNR32JmKk3Pm4dt6shkYEStx3XBKPJpdRmwGSt8Tqv",
+    "name": "SOL > $60.50 at 22:31Z?",
+    "strike": 60.5,
+    "spotAtCreate": 60.593589667062936,
+    "priceSource": "jupiter-price-v3",
+    "endTs": 1796682667,
+    "sigmaAnnual": 0.7,
+    "initialPriceBps": 5382,
+    "seedUsdc": 100,
+    "createSig": "4iFvhTG43bHjtJjHPVesZp6wwSLWRJ6QmdMJbh11Szxzv5GBNj8knK9TG7MxgyADzbQcQNfEejZzXxTrETgyTyUL"
+  }
+]
