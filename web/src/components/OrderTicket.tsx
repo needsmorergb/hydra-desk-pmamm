@@ -7,12 +7,12 @@ import { fmtPct, fmtShares, fmtUsdc, formatSignedPct } from "../lib/format";
 import {
   directionOf,
   fmtDollars,
-  marketShareUrl,
   parseRawAmount,
   pushesYesUp,
   rawToInput,
   type MarketView,
 } from "../lib/marketView";
+import { ClaimActions, settledHoldings } from "./ClaimActions";
 
 export type TicketMode = "buy" | "sell";
 export type TicketSide = "yes" | "no";
@@ -112,18 +112,7 @@ function TradePanel({ pm, market, view, ticket, onChange, quote }: OrderTicketPr
   } else {
     if (!tracked) {
       blocked = true;
-      notes.push({
-        tone: "hint",
-        text: (
-          <>
-            Shares in outside devnet pools aren't tracked on this page.{" "}
-            <a href={marketShareUrl(key)} className="text-accent-hi underline-offset-2 hover:underline">
-              Open this pool's link
-            </a>{" "}
-            to load your {sideLabel} shares and sell them.
-          </>
-        ),
-      });
+      notes.push({ tone: "hint", text: `Loading your ${sideLabel} shares…` });
     } else if (held <= 0) {
       blocked = true;
       notes.push({ tone: "hint", text: `No ${sideLabel} shares to sell yet — switch to Buy to open a position` });
@@ -421,14 +410,7 @@ function ExpiredPanel({ pm, market }: { pm: PmAmmState; market: LoadedMarket }) 
 }
 
 function SettledPanel({ pm, market }: { pm: PmAmmState; market: LoadedMarket }) {
-  const key = market.key;
-  const winner = market.acct.winningSide === 1 ? "yes" : market.acct.winningSide === 2 ? "no" : null;
-  const own = market.acct.authority.toBase58() === pm.burnerAddress;
-  const winHeld = winner ? (pm.balances.tok[`${key}:${winner}`] ?? 0) : 0;
-  const loseHeld = winner ? (pm.balances.tok[`${key}:${winner === "yes" ? "no" : "yes"}`] ?? 0) : 0;
-  const claiming = !!pm.busy[`claim:${key}`];
-  const withdrawing = !!pm.busy[`claim-lp:${key}`];
-  const canWithdraw = own && !pm.claimedLpSet.has(key);
+  const { winner, winHeld, loseHeld } = settledHoldings(pm, market);
   return (
     <div className="mt-3 space-y-3">
       <div className="well flex items-start gap-2.5 px-3 py-3">
@@ -447,34 +429,7 @@ function SettledPanel({ pm, market }: { pm: PmAmmState; market: LoadedMarket }) 
           )}
         </div>
       </div>
-      {winHeld > 0 && (
-        <button
-          type="button"
-          onClick={() => void pm.claimWinnings(key)}
-          disabled={claiming}
-          aria-busy={claiming}
-          className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-yes px-4 text-[15px] font-semibold text-ground ${
-            claiming ? "cursor-not-allowed opacity-50" : "hover:opacity-90"
-          }`}
-        >
-          {claiming && <Loader2 size={17} aria-hidden className="animate-spin" />}
-          {claiming ? "Confirming on Solana devnet…" : "Claim Winnings"}
-        </button>
-      )}
-      {canWithdraw && (
-        <button
-          type="button"
-          onClick={() => void pm.claimLpResiduals(key)}
-          disabled={withdrawing}
-          aria-busy={withdrawing}
-          className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] border border-line-strong bg-raised px-4 text-[14px] font-medium text-fg ${
-            withdrawing ? "cursor-not-allowed opacity-50" : "hover:border-accent"
-          }`}
-        >
-          {withdrawing && <Loader2 size={16} aria-hidden className="animate-spin" />}
-          {withdrawing ? "Withdrawing on Solana devnet…" : "Withdraw Remaining Pool Liquidity"}
-        </button>
-      )}
+      <ClaimActions pm={pm} market={market} />
     </div>
   );
 }

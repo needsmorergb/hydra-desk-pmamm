@@ -149,6 +149,7 @@ export function usePmAmm() {
   const agentLogRef = useRef(agentLog);
   const userMarketsRef = useRef(userMarkets);
   const marketsRef = useRef(markets);
+  const externalMarketsRef = useRef(externalMarkets);
   const balancesRef = useRef(balances);
   const spotRef = useRef(spot);
   const expiryFiredRef = useRef(new Set<string>());
@@ -238,11 +239,12 @@ export function usePmAmm() {
         fetchSpot(),
       ]);
       if (stale()) return;
-      const bal = await fetchBalances(owner, mk.markets);
+      const bal = await fetchBalances(owner, [...mk.markets, ...mk.external]);
       if (stale()) return;
 
       agentLogRef.current = log;
       marketsRef.current = mk.markets;
+      externalMarketsRef.current = mk.external;
       if (sp !== null) spotRef.current = sp;
       setAgentLog(log);
       setMarkets(mk.markets);
@@ -344,7 +346,7 @@ export function usePmAmm() {
     emitFx({ type: "tx:pending", key: "faucet", kind: "faucet" });
     const { signature } = await requestFaucet(burner.publicKey);
     if (signature) recordUserTx({ ts: new Date().toISOString(), type: "faucet", detail: "1,000 mUSDC + 0.2 SOL", sig: signature });
-    const bal = await fetchBalances(burner.publicKey, marketsRef.current);
+    const bal = await fetchBalances(burner.publicKey, [...marketsRef.current, ...externalMarketsRef.current]);
     if (mountedRef.current) applyBalances(bal);
     emitFx({ type: "faucet:funded", usdcAmount: 1000, solAmount: 0.2 });
     pushToast({ kind: "ok", title: "Wallet funded with devnet play money", sub: "1,000.00 mUSDC + 0.20 SOL. Not real money.", sig: signature || undefined });
@@ -525,7 +527,8 @@ export function usePmAmm() {
         emitFx({ type: "tx:pending", key, kind: fxKind(direction) });
         const sig = await client.send.swap(pda, direction, amount, min);
 
-        const loaded = marketsRef.current.find((m) => m.key === marketPda);
+        const loaded =
+          marketsRef.current.find((m) => m.key === marketPda) ?? externalMarketsRef.current.find((m) => m.key === marketPda);
         const name = loaded ? marketName(loaded) : marketPda;
         const label = dirLabel(direction);
         const detail = isBuy

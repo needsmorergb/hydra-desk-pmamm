@@ -1,4 +1,5 @@
-// GLSL ES 3.00 shaders for the 3D Bathymetric pm-AMM Gaussian Invariant surface.
+// GLSL ES 3.00 shaders for the bounded 3D pm-AMM surface widget (Surface3D).
+// One program draws both passes (depth prepass + colour pass) so gl_Position is bit-identical.
 
 export const SURFACE_VERT = `#version 300 es
 precision highp float;
@@ -9,11 +10,8 @@ uniform mat4  uViewProj;
 uniform float uTime;
 uniform float uYesProb;
 uniform float uAmmU;
-uniform float uSpotDelta;
 uniform float uTauNow;
-uniform vec2  uPointer;
 uniform float uTradePulse;
-uniform float uPulseSide;
 uniform float uReducedMotion;
 
 out vec2  vGrid;
@@ -54,7 +52,8 @@ void main() {
   float du = 0.04, dt = 0.015, dummy;
   float hx = evalHeight(u + du, tau, dummy) - evalHeight(u - du, tau, dummy);
   float hz = evalHeight(u, tau + dt, dummy) - evalHeight(u, tau - dt, dummy);
-  vec3 n = normalize(vec3(-hx / (2.0 * du * 1.15), 1.0, -hz / (2.0 * dt * 5.2)));
+  // world z = (tau - 0.5) * -5.2, so dh/dz = -hz / (2 dt 5.2) and the normal's z term is +hz / (2 dt 5.2).
+  vec3 n = normalize(vec3(-hx / (2.0 * du * 1.15), 1.0, hz / (2.0 * dt * 5.2)));
 
   vec3 worldPos = vec3(u * 1.15, h - 0.35, (tau - 0.5) * -5.2);
   vGrid = aGrid;
@@ -71,11 +70,9 @@ export const SURFACE_FRAG = `#version 300 es
 precision highp float;
 
 uniform float uTime;
-uniform float uYesProb;
 uniform float uAmmU;
 uniform float uSpotDelta;
 uniform float uTauNow;
-uniform vec2  uPointer;
 uniform float uTradePulse;
 uniform float uPulseSide;
 uniform float uReducedMotion;
@@ -94,13 +91,23 @@ const vec3 COL_TRENCH = vec3(0.035, 0.086, 0.173);
 const vec3 COL_DEEP   = vec3(0.098, 0.341, 0.616);
 const vec3 COL_ACCENT = vec3(0.294, 0.631, 0.894);
 const vec3 COL_ICE    = vec3(0.651, 0.824, 0.976);
-const vec3 COL_POS    = vec3(0.000, 1.000, 0.616);
-const vec3 COL_NEG    = vec3(1.000, 0.165, 0.373);
+const vec3 COL_POS    = vec3(0.000, 0.902, 0.541);
+const vec3 COL_NEG    = vec3(1.000, 0.259, 0.439);
 
 void main() {
   float u = vGrid.x;
   float tau = vGrid.y;
   float hNorm = clamp(vHeight / 1.05, 0.0, 1.0);
+
+  float dAmm = abs(u - uAmmU);
+  float ammCore = exp(-pow(dAmm / 0.028, 2.0));
+  float ammHalo = exp(-pow(dAmm / 0.18, 2.0));
+
+  float edgeU   = 1.0 - smoothstep(2.15, 3.18, abs(u));
+  float edgeTau = smoothstep(0.06, 0.18, tau) * (1.0 - smoothstep(0.72, 1.0, tau));
+  float alpha   = clamp(edgeU * edgeTau * (0.48 + 0.52 * hNorm + 0.35 * ammHalo + 0.35 * vPulseRing), 0.0, 0.92);
+  // Invisible fragments must not write depth in the prepass, or they punch holes in the surface behind.
+  if (alpha < 0.02) discard;
 
   vec3 V = normalize(uCamPos - vWorldPos);
   float fresnel = pow(1.0 - max(dot(normalize(vNormal), V), 0.0), 3.0);
@@ -117,9 +124,6 @@ void main() {
   float grid = 1.0 - smoothstep(0.0, 1.25, min(g.x, g.y));
   col += COL_ACCENT * grid * 0.085;
 
-  float dAmm = abs(u - uAmmU);
-  float ammCore = exp(-pow(dAmm / 0.028, 2.0));
-  float ammHalo = exp(-pow(dAmm / 0.18, 2.0));
   col += COL_ACCENT * ammHalo * 0.28 + COL_ICE * ammCore * 0.72;
 
   float dNode = length(vec2((u - uAmmU) * 1.6, (tau - uTauNow) * 5.0));
@@ -145,53 +149,7 @@ void main() {
     col += pCol * vPulseRing * (0.32 + 0.65 * iso);
   }
 
-  float edgeU   = 1.0 - smoothstep(2.15, 3.18, abs(u));
-  float edgeTau = smoothstep(0.06, 0.18, tau) * (1.0 - smoothstep(0.72, 1.0, tau));
-  float alpha   = clamp(edgeU * edgeTau * (0.48 + 0.52 * hNorm + 0.35 * ammHalo + 0.35 * vPulseRing), 0.0, 0.92);
-
   col = min(col, vec3(0.78));
   fragColor = vec4(col * alpha, alpha);
-}
-`;
-
-export const NODES_VERT = `#version 300 es
-precision highp float;
-
-layout(location = 0) in vec3 aSeed; // x = u, y = tau, z = phase
-
-uniform mat4  uViewProj;
-uniform float uTime;
-uniform float uAmmU;
-uniform float uReducedMotion;
-
-out float vGlow;
-
-float pdf(float z) { return 0.39894228 * exp(-0.5 * z * z); }
-
-void main() {
-  float mot = 1.0 - uReducedMotion;
-  float u = aSeed.x + mot * 0.12 * sin(uTime * 0.28 + aSeed.z);
-  float tau = aSeed.y;
-  float lDecay = sqrt(max(tau, 0.04));
-  float sigma = 0.72 + 0.42 * lDecay;
-  float h = 2.35 * lDecay * pdf((u - uAmmU * 0.35) / sigma) + 0.12 + 0.08 * sin(uTime * 0.65 + aSeed.z * 2.0) * mot;
-  vec3 pos = vec3(u * 1.15, h - 0.35, (tau - 0.5) * -5.2);
-  gl_Position = uViewProj * vec4(pos, 1.0);
-  gl_PointSize = clamp(18.0 / max(gl_Position.w, 1.0), 2.0, 5.5);
-  float nearAmm = exp(-pow((u - uAmmU) / 0.9, 2.0));
-  vGlow = (0.28 + 0.72 * nearAmm) * (0.65 + 0.35 * sin(uTime * 1.1 + aSeed.z));
-}
-`;
-
-export const NODES_FRAG = `#version 300 es
-precision highp float;
-in float vGlow;
-out vec4 fragColor;
-void main() {
-  float d = length(gl_PointCoord - vec2(0.5));
-  if (d > 0.5) discard;
-  float a = smoothstep(0.5, 0.0, d) * vGlow * 0.48;
-  vec3 c = mix(vec3(0.294, 0.631, 0.894), vec3(0.651, 0.824, 0.976), smoothstep(0.4, 0.0, d));
-  fragColor = vec4(c * a, a);
 }
 `;
