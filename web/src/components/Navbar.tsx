@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { Wallet } from "lucide-react";
 import type { PmAmmState } from "../hooks/usePmAmm";
-import { DESK_URL, GITHUB_URL } from "../lib/solana";
+import { DESK_URL, GENESIS_URL, GITHUB_URL, HYDRA_SITE_URL } from "../lib/solana";
 import { fmtUsd, fmtUsdc } from "../lib/format";
 import { BrandMark } from "./BrandMark";
 import { WalletPopover } from "./WalletPopover";
@@ -28,12 +28,23 @@ export function Navbar({ pm }: { pm: PmAmmState }) {
   return (
     <header className="sticky top-0 z-40 h-14 border-b border-line bg-ground/75 backdrop-blur-md">
       <div className="mx-auto flex h-full max-w-6xl items-center gap-2 px-4 sm:gap-3">
-        <a href="#main-content" className="flex shrink-0 items-center gap-2" aria-label="HYDRA pm-AMM, top of page">
-          <BrandMark size={26} />
-          <span className="hidden text-[14.5px] font-semibold tracking-tight sm:inline">
-            HYDRA <span className="text-fg-faint">/</span> <span className="text-accent-hi">pm-AMM</span>
-          </span>
-        </a>
+        <div className="flex shrink-0 items-center gap-2">
+          <a
+            href={HYDRA_SITE_URL}
+            className="flex min-h-10 items-center gap-2 rounded-md"
+            aria-label="HYDRA home, hydraswarm.si"
+          >
+            <BrandMark size={26} alt="" />
+            <span className="font-mono text-[15px] font-semibold tracking-[0.24em] text-fg">HYDRA</span>
+          </a>
+          <a
+            href="#main-content"
+            className="hidden min-h-10 items-center whitespace-nowrap rounded-md text-[13px] text-fg-faint hover:text-fg-muted min-[420px]:inline-flex"
+            aria-label="pm-AMM, jump to main content"
+          >
+            <span aria-hidden className="mr-1.5 text-line-strong">/</span>pm-AMM
+          </a>
+        </div>
 
         <span
           className="num hidden items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[12px] text-fg-muted md:inline-flex"
@@ -55,20 +66,26 @@ export function Navbar({ pm }: { pm: PmAmmState }) {
 
         <nav className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3" aria-label="Site">
           <a
+            href={DESK_URL}
+            className="inline-flex min-h-10 items-center whitespace-nowrap text-[12.5px] text-fg-muted hover:text-fg sm:text-[13px]"
+          >
+            Live Desk
+          </a>
+          <a
+            href={GENESIS_URL}
+            className="hidden min-h-10 items-center sm:inline-flex"
+          >
+            <span className="whitespace-nowrap rounded-full border border-accent/40 bg-accent/10 px-2.5 py-1 text-[12.5px] font-medium text-accent-hi hover:border-accent/70 hover:text-fg sm:text-[13px]">
+              Join Genesis
+            </span>
+          </a>
+          <a
             href={GITHUB_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="whitespace-nowrap text-[12.5px] text-fg-muted hover:text-fg sm:text-[13px]"
+            className="hidden min-h-10 items-center whitespace-nowrap text-[12.5px] text-fg-muted hover:text-fg min-[480px]:inline-flex sm:text-[13px]"
           >
             GitHub ↗
-          </a>
-          <a
-            href={DESK_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="whitespace-nowrap text-[12.5px] text-fg-muted hover:text-fg sm:text-[13px]"
-          >
-            HYDRA Desk ↗
           </a>
 
           <div className="relative">

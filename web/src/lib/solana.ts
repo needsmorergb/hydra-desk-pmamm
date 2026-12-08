@@ -30,7 +30,16 @@ export const SLIPPAGE_BPS = 100;
 /** Market account size used by the program-wide scan. */
 export const MARKET_ACCOUNT_SIZE = 443;
 export const GITHUB_URL = "https://github.com/needsmorergb/hydra-desk-pmamm";
+export const HYDRA_SITE_URL = "https://hydraswarm.si/";
 export const DESK_URL = "https://hydraswarm.si/desk";
+export const GENESIS_URL = "https://hydraswarm.si/genesis";
+export const DEMO_URL = "https://hydraswarm.si/#hydra-desk-showcase";
+export const PRIVACY_URL = "https://hydraswarm.si/privacy";
+export const TERMS_URL = "https://hydraswarm.si/terms";
+export const X_HANDLE = "@HYDRA_si";
+export const X_URL = "https://x.com/HYDRA_si";
+/** Public share link for the race view. */
+export const RACE_SHARE_URL = "https://hydraswarm.si/pmamm/#race";
 
 export const connection = new Connection(RPC, "confirmed");
 export const readClient = PmAmmClient.readOnly(connection, PROGRAM_ID, USDC);

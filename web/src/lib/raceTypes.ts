@@ -237,6 +237,35 @@ export function formatSourceLabel(src: RacePriceSource | "unpriceable" | null | 
   return "--";
 }
 
+const SCOUT_TYPE_LABELS: Record<string, string> = {
+  rwa: "Tokenized Stocks",
+  new_pool: "New pool",
+  momentum: "Momentum",
+  whale: "Whale",
+  social: "Social",
+};
+
+/** Display label for a scout type id; never shows raw ids like `rwa` or `new_pool`. */
+export function formatScoutType(id: string): string {
+  const key = id.trim().toLowerCase();
+  const known = SCOUT_TYPE_LABELS[key];
+  if (known) return known;
+  const words = key.replace(/[_-]+/g, " ").trim();
+  return words ? words.replace(/\b\w/g, (c) => c.toUpperCase()) : "--";
+}
+
+/** "Updated 12s ago · 18:37 UTC" from an ISO timestamp and the current unix-seconds clock; "--" when unparseable. */
+export function formatUpdatedAgo(iso: string | null | undefined, nowSecs: number): string {
+  const t = isoToSecs(iso);
+  if (t === null) return "--";
+  const ago = Math.max(0, Math.floor(nowSecs) - t);
+  const rel =
+    ago < 60 ? `${ago}s ago` : ago < 3600 ? `${Math.floor(ago / 60)}m ago` : `${Math.floor(ago / 3600)}h ago`;
+  const d = new Date(t * 1000);
+  const hm = `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} UTC`;
+  return `Updated ${rel} · ${hm}`;
+}
+
 /** ISO timestamp → unix seconds, or null. */
 export function isoToSecs(iso: string | null | undefined): number | null {
   if (!iso) return null;

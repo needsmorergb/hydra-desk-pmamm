@@ -14,6 +14,7 @@ type Props = {
  */
 export function WalletPopover({ pm, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [copied, setCopied] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [status, setStatus] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
@@ -22,10 +23,17 @@ export function WalletPopover({ pm, onClose }: Props) {
   const anyBusy = Object.keys(pm.busy).length > 0;
   const addr = pm.burnerAddress;
 
-  // close on Escape and on clicks outside the panel (the pill toggles itself)
+  // move focus into the dialog on open; Escape closes and hands focus back to the
+  // navbar pill that opened it. Outside clicks close without stealing focus.
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true });
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key !== "Escape") return;
+      onClose();
+      document.querySelector<HTMLButtonElement>("[data-wallet-pill]")?.focus();
     };
     const onDown = (e: PointerEvent) => {
       const t = e.target as Node | null;
@@ -76,11 +84,13 @@ export function WalletPopover({ pm, onClose }: Props) {
     <div
       ref={ref}
       role="dialog"
-      aria-label="Burner wallet"
+      aria-labelledby="wallet-popover-title"
       className="fixed inset-x-4 top-[60px] z-50 animate-fade-in rounded-[14px] border border-line-strong bg-raised p-4 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[340px]"
     >
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold">Burner wallet</h2>
+        <h2 ref={headingRef} tabIndex={-1} id="wallet-popover-title" className="rounded-md font-semibold">
+          Burner wallet
+        </h2>
         <span className="rounded-full border border-line px-2 py-0.5 text-[11px] font-medium tracking-wide text-fg-faint">
           SOLANA DEVNET
         </span>
