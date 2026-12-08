@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useId, useState } from "react";
 import { ExternalLink, X } from "lucide-react";
 import { usePmAmm } from "./hooks/usePmAmm";
 import type { ToastItem } from "./lib/types";
@@ -7,6 +8,8 @@ import { Hero } from "./components/Hero";
 import { Footer } from "./components/Footer";
 import { TradingWorkspace } from "./components/TradingWorkspace";
 import { LowerWorkbench } from "./components/LowerWorkbench";
+import { RaceView } from "./components/RaceView";
+import { TabList, panelId, tabId } from "./components/TabList";
 
 const TOAST_TONE: Record<ToastItem["kind"], string> = {
   ok: "border-l-accent",
@@ -56,8 +59,40 @@ function Toasts({ items, onDismiss }: { items: ToastItem[]; onDismiss: (id: numb
   );
 }
 
+type Mode = "race" | "sol";
+
+const MODE_TABS: { key: Mode; label: string }[] = [
+  { key: "race", label: "Hourly 5-Token Scout Race" },
+  { key: "sol", label: "SOL Price Agent & Sandbox" },
+];
+
+/** `#race` / `#sol` pick the view; any other hash (e.g. the skip link's #main-content) is ignored. */
+function modeFromHash(): Mode | null {
+  const h = window.location.hash.slice(1);
+  return h === "race" || h === "sol" ? h : null;
+}
+
 export function App() {
   const pm = usePmAmm();
+  // a `?market=` deep link targets the SOL desk, so it opens there unless the hash says otherwise
+  const [mode, setModeState] = useState<Mode>(() => modeFromHash() ?? (pm.linkedMarketPda ? "sol" : "race"));
+  const modeBase = useId();
+
+  const setMode = useCallback((m: Mode) => {
+    setModeState(m);
+    const { pathname, search } = window.location;
+    window.history.replaceState(null, "", `${pathname}${search}#${m}`);
+  }, []);
+
+  useEffect(() => {
+    const onHash = () => {
+      const m = modeFromHash();
+      if (m) setModeState(m);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
   return (
     <>
       <a href="#main-content" className="skip-link">
@@ -65,9 +100,20 @@ export function App() {
       </a>
       <Navbar pm={pm} />
       <main id="main-content" tabIndex={-1} className="outline-none">
-        <Hero pm={pm} />
-        <TradingWorkspace pm={pm} />
-        <LowerWorkbench pm={pm} />
+        <div className="mx-auto max-w-6xl px-4 pt-4">
+          <TabList tabs={MODE_TABS} value={mode} onChange={setMode} idBase={modeBase} ariaLabel="Choose a market" variant="segmented" />
+        </div>
+        <div role="tabpanel" id={panelId(modeBase, mode)} aria-labelledby={tabId(modeBase, mode)}>
+          {mode === "race" ? (
+            <RaceView pm={pm} onSwitchToSol={() => setMode("sol")} />
+          ) : (
+            <>
+              <Hero pm={pm} />
+              <TradingWorkspace pm={pm} />
+              <LowerWorkbench pm={pm} />
+            </>
+          )}
+        </div>
       </main>
       <Footer />
       <Toasts items={pm.toasts} onDismiss={pm.dismissToast} />
