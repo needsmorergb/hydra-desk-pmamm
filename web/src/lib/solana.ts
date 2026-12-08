@@ -20,7 +20,7 @@ export const PROGRAM_ID = new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3T
 /** Hydra Devnet mUSDC (6 decimals). Only pm-AMM markets collateralised in this mint are shown. */
 export const USDC = new PublicKey("EEBWme4Taava4AMnn3npvv2DzF2rkE8taVmvW9eva8G3");
 /** Hydra's self-hosted devnet faucet: 1,000 mUSDC plus a small SOL gas drip per request. */
-export const FAUCET: string = import.meta.env.VITE_FAUCET_URL || "https://hydraswarm.si/api/public/pm-race/faucet";
+export const FAUCET: string = import.meta.env.VITE_FAUCET_URL || "https://backend.hydraswarm.si/api/public/pm-race/faucet";
 export const SOL_MINT = "So11111111111111111111111111111111111111112";
 export const JUP_PRICE_URL = `https://lite-api.jup.ag/price/v3?ids=${SOL_MINT}`;
 export const BURNER_KEY = "hydra-desk-pmamm-burner";
@@ -327,7 +327,7 @@ export interface FaucetResult {
   solAmount: number;
 }
 
-/** Ask Hydra's devnet faucet for 1,000 mUSDC + a small SOL gas drip and wait for confirmation. */
+/** Ask Hydra's devnet faucet for 1,000 mUSDC + a small SOL gas drip (confirmed server-side). */
 export async function requestFaucet(wallet: PublicKey): Promise<FaucetResult> {
   let r: Response;
   try {
@@ -346,16 +346,23 @@ export async function requestFaucet(wallet: PublicKey): Promise<FaucetResult> {
     signature?: string;
     usdcAmount?: number;
     solAmount?: number;
+    retryAfterSecs?: number;
+    retryAfterSeconds?: number;
   };
   if (!r.ok || body.ok === false) {
-    const retry = Number(r.headers.get("retry-after"));
+    // Retry-After may not be CORS-exposed on a cross-origin call, so the JSON body is the fallback.
+    const headerRetry = Number(r.headers.get("retry-after"));
+    const retry =
+      Number.isFinite(headerRetry) && headerRetry > 0 ? headerRetry : Number(body.retryAfterSecs ?? body.retryAfterSeconds);
     const retrySecs = Number.isFinite(retry) && retry > 0 ? retry : null;
     const waitNote = retrySecs ? ` Try again in about ${Math.max(1, Math.ceil(retrySecs / 60))} min.` : "";
     const base = (body.message || body.error || "Faucet unavailable").replace(/[.\s]+$/, "");
     throw new FaucetError(`${base}.${waitNote}`, retrySecs);
   }
+  // The Hydra faucet confirms the tx on devnet before it answers 200, so there is no
+  // client-side confirmTransaction (its WebSocket subscription can hang on public devnet
+  // RPC). runFaucet polls balances until the browser's RPC node catches up.
   const signature = String(body.signature || "");
-  if (signature) await connection.confirmTransaction(signature, "confirmed");
   const usdcAmount = Number(body.usdcAmount);
   const solAmount = Number(body.solAmount);
   return {

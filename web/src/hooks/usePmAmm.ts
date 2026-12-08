@@ -77,6 +77,9 @@ const dirLabel = (d: Direction) =>
 const fxKind = (d: Direction) =>
   d === "usdcToYes" ? "buy-yes" : d === "usdcToNo" ? "buy-no" : d === "yesToUsdc" ? "sell-yes" : "sell-no";
 
+/** Balance re-read schedule after a faucet answer (the browser's devnet RPC can trail the backend's). */
+const FAUCET_POLL_DELAYS_MS = [0, 800, 1500, 2200, 3000];
+
 /** Funded = enough SOL for fees and at least $1 of play money. */
 export const isFundedBalance = (b: Balances) => b.sol >= MIN_SOL_FOR_TX && b.usdc >= MIN_TRADE_RAW;
 
@@ -345,11 +348,19 @@ export function usePmAmm() {
   /** Runs the faucet and returns fresh balances. Caller owns the "faucet" busy key. */
   const runFaucet = useCallback(async (): Promise<{ sig: string; balances: Balances }> => {
     emitFx({ type: "tx:pending", key: "faucet", kind: "faucet" });
+    const prevUsdc = balancesRef.current.usdc;
     const { signature, usdcAmount, solAmount } = await requestFaucet(burner.publicKey);
     const usdcText = usdcAmount.toLocaleString("en-US");
     const detail = solAmount > 0 ? `${usdcText} mUSDC + ${solAmount} SOL` : `${usdcText} mUSDC`;
     if (signature) recordUserTx({ ts: new Date().toISOString(), type: "faucet", detail, sig: signature });
-    const bal = await fetchBalances(burner.publicKey, [...marketsRef.current, ...externalMarketsRef.current]);
+    // The faucet confirmed on the backend's RPC; the browser's devnet node can lag a second or
+    // two, so re-read until the new mUSDC shows up (or the attempts run out).
+    let bal = balancesRef.current;
+    for (const delay of FAUCET_POLL_DELAYS_MS) {
+      if (delay > 0) await new Promise((r) => setTimeout(r, delay));
+      bal = await fetchBalances(burner.publicKey, [...marketsRef.current, ...externalMarketsRef.current]);
+      if (isFundedBalance(bal) && bal.usdc > prevUsdc) break;
+    }
     if (mountedRef.current) applyBalances(bal);
     emitFx({ type: "faucet:funded", usdcAmount, solAmount });
     pushToast({ kind: "ok", title: "Wallet funded with devnet play money", sub: `${detail}. Not real money.`, sig: signature || undefined });

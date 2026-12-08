@@ -13,7 +13,7 @@ export const cfg = {
   /** Hydra Devnet mUSDC (6 decimals). */
   usdcMint: new PublicKey(env("USDC_MINT", "EEBWme4Taava4AMnn3npvv2DzF2rkE8taVmvW9eva8G3")),
   /** Hydra's self-hosted devnet faucet. */
-  faucetUrl: env("FAUCET_URL", "https://hydraswarm.si/api/public/pm-race/faucet"),
+  faucetUrl: env("FAUCET_URL", "https://backend.hydraswarm.si/api/public/pm-race/faucet"),
   keypairPath: env("KEYPAIR", path.join(ROOT, "..", "keys", "agent.json")),
   dataDir: path.join(ROOT, "data"),
 
