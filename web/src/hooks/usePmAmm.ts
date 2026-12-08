@@ -34,6 +34,7 @@ import {
   resetBurner as resetBurnerKeypair,
   saveJson,
   toRaw,
+  USDC,
 } from "../lib/solana";
 import { calcAgentUsdcVolume, countSignedActions, fmtShares, fmtUsdc, hhmm } from "../lib/format";
 import type {
@@ -514,6 +515,9 @@ export function usePmAmm() {
 
         const fresh = await fetchSingleMarket(pda);
         if (!fresh) return fail("validation", "Market not found", "This market account couldn't be read on devnet.");
+        if (!fresh.collateralMint.equals(USDC)) {
+          return fail("validation", "Market uses a different test token", "This market isn't collateralised in Hydra mUSDC, so it can't be traded here.");
+        }
         const raw = toRaw(fresh);
         const before = marketState(raw);
         if (before.resolved) return fail("validation", "Market already settled", "Trading is closed on a resolved market.");
