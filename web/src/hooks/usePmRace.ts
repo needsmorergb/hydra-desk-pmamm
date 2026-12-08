@@ -31,7 +31,7 @@ import {
 } from "../lib/raceTypes";
 import type { PmAmmState } from "./usePmAmm";
 
-export const RACE_API_URL: string = import.meta.env.VITE_RACE_API_URL || "https://hydraswarm.si/api/public/pm-race";
+export const RACE_API_URL: string = import.meta.env.VITE_RACE_API_URL || "https://backend.hydraswarm.si/api/public/pm-race";
 export const RACE_STATIC_URL = "./race-log.json";
 
 const FETCH_TIMEOUT_MS = 8_000;

@@ -36,7 +36,7 @@ function openUsdc(marketPda: string): number {
 async function cmdFaucet() {
   const kp = loadKeypair();
   const r = await faucet(kp.publicKey);
-  logAction({ type: "faucet", wallet: kp.publicKey.toBase58(), sig: r.signature, amount: r.amount, sol: r.sol });
+  logAction({ type: "faucet", wallet: kp.publicKey.toBase58(), sig: r.signature, amount: r.usdcAmount, sol: r.solAmount });
 }
 
 async function cmdStatus() {

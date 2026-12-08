@@ -414,7 +414,7 @@ function BetDrawer({
         <button
           type="button"
           onClick={onBet}
-          disabled={busy || !q}
+          disabled={busy || !q || !pm.balancesLoaded}
           className={`hx-press inline-flex min-h-11 items-center gap-2 rounded-[10px] px-4 text-[14px] font-semibold disabled:opacity-50 sm:min-h-10 ${
             side === "yes" ? "bg-yes text-ground" : "bg-no text-ground"
           } ${needsFunds && !busy ? "hx-shimmer-cta shadow-[0_6px_24px_-6px_rgba(0,255,157,0.6)]" : ""}`}
@@ -422,9 +422,11 @@ function BetDrawer({
           {needsFunds && <Wallet size={15} aria-hidden />}
           {busy
             ? "Sending…"
-            : needsFunds
-              ? `Get $1,000 Free & Bet $${usd}`
-              : `Buy ${side.toUpperCase()} ${ticker} · $${usd}`}
+            : !pm.balancesLoaded
+              ? "Loading wallet…"
+              : needsFunds
+                ? `Get $1,000 Free & Bet $${usd}`
+                : `Buy ${side.toUpperCase()} ${ticker} · $${usd}`}
         </button>
       </div>
       <p className="text-[12px] text-fg-faint">Solana devnet · test mUSDC only. No real money.</p>

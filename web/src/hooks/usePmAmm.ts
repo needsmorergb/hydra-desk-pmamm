@@ -34,6 +34,7 @@ import {
   resetBurner as resetBurnerKeypair,
   saveJson,
   toRaw,
+  USDC,
 } from "../lib/solana";
 import { calcAgentUsdcVolume, countSignedActions, fmtShares, fmtUsdc, hhmm } from "../lib/format";
 import type {
@@ -75,6 +76,9 @@ const dirLabel = (d: Direction) =>
   d === "usdcToYes" ? "Bought YES" : d === "usdcToNo" ? "Bought NO" : d === "yesToUsdc" ? "Sold YES" : "Sold NO";
 const fxKind = (d: Direction) =>
   d === "usdcToYes" ? "buy-yes" : d === "usdcToNo" ? "buy-no" : d === "yesToUsdc" ? "sell-yes" : "sell-no";
+
+/** Balance re-read schedule after a faucet answer (the browser's devnet RPC can trail the backend's). */
+const FAUCET_POLL_DELAYS_MS = [0, 800, 1500, 2200, 3000];
 
 /** Funded = enough SOL for fees and at least $1 of play money. */
 export const isFundedBalance = (b: Balances) => b.sol >= MIN_SOL_FOR_TX && b.usdc >= MIN_TRADE_RAW;
@@ -344,12 +348,28 @@ export function usePmAmm() {
   /** Runs the faucet and returns fresh balances. Caller owns the "faucet" busy key. */
   const runFaucet = useCallback(async (): Promise<{ sig: string; balances: Balances }> => {
     emitFx({ type: "tx:pending", key: "faucet", kind: "faucet" });
-    const { signature } = await requestFaucet(burner.publicKey);
-    if (signature) recordUserTx({ ts: new Date().toISOString(), type: "faucet", detail: "1,000 mUSDC + 0.2 SOL", sig: signature });
-    const bal = await fetchBalances(burner.publicKey, [...marketsRef.current, ...externalMarketsRef.current]);
+    const prevUsdc = balancesRef.current.usdc;
+    const { signature, usdcAmount, solAmount } = await requestFaucet(burner.publicKey);
+    const usdcText = usdcAmount.toLocaleString("en-US");
+    const detail = solAmount > 0 ? `${usdcText} mUSDC + ${solAmount} SOL` : `${usdcText} mUSDC`;
+    if (signature) recordUserTx({ ts: new Date().toISOString(), type: "faucet", detail, sig: signature });
+    // The faucet confirmed on the backend's RPC; the browser's devnet node can lag a second or
+    // two, so re-read until the new mUSDC shows up (or the attempts run out).
+    // A failed read (e.g. public RPC 429) keeps the last good balances and tries again: the
+    // faucet already succeeded, so it must not fail the whole action.
+    let bal = balancesRef.current;
+    for (const delay of FAUCET_POLL_DELAYS_MS) {
+      if (delay > 0) await new Promise((r) => setTimeout(r, delay));
+      try {
+        bal = await fetchBalances(burner.publicKey, [...marketsRef.current, ...externalMarketsRef.current]);
+      } catch {
+        continue;
+      }
+      if (isFundedBalance(bal) && bal.usdc > prevUsdc) break;
+    }
     if (mountedRef.current) applyBalances(bal);
-    emitFx({ type: "faucet:funded", usdcAmount: 1000, solAmount: 0.2 });
-    pushToast({ kind: "ok", title: "Wallet funded with devnet play money", sub: "1,000.00 mUSDC + 0.20 SOL. Not real money.", sig: signature || undefined });
+    emitFx({ type: "faucet:funded", usdcAmount, solAmount });
+    pushToast({ kind: "ok", title: "Wallet funded with devnet play money", sub: `${detail}. Not real money.`, sig: signature || undefined });
     return { sig: signature, balances: bal };
   }, [applyBalances, pushToast, recordUserTx]);
 
@@ -512,6 +532,9 @@ export function usePmAmm() {
 
         const fresh = await fetchSingleMarket(pda);
         if (!fresh) return fail("validation", "Market not found", "This market account couldn't be read on devnet.");
+        if (!fresh.collateralMint.equals(USDC)) {
+          return fail("validation", "Market uses a different test token", "This market isn't collateralised in Hydra mUSDC, so it can't be traded here.");
+        }
         const raw = toRaw(fresh);
         const before = marketState(raw);
         if (before.resolved) return fail("validation", "Market already settled", "Trading is closed on a resolved market.");

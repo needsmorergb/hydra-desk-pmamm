@@ -10,8 +10,10 @@ export const cfg = {
   /** Devnet only. Any devnet RPC works (Helius, OrbitFlare, public). */
   rpcUrl: env("RPC_URL", "https://api.devnet.solana.com"),
   programId: new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"),
-  usdcMint: new PublicKey(env("USDC_MINT", "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ")),
-  faucetUrl: "https://pm-amm-devnet.vercel.app/api/faucet",
+  /** Hydra Devnet mUSDC (6 decimals). */
+  usdcMint: new PublicKey(env("USDC_MINT", "EEBWme4Taava4AMnn3npvv2DzF2rkE8taVmvW9eva8G3")),
+  /** Hydra's self-hosted devnet faucet. */
+  faucetUrl: env("FAUCET_URL", "https://backend.hydraswarm.si/api/public/pm-race/faucet"),
   keypairPath: env("KEYPAIR", path.join(ROOT, "..", "keys", "agent.json")),
   dataDir: path.join(ROOT, "data"),
 

@@ -49,7 +49,10 @@ export interface PublicPmArenaLeaderboardResponse {
   totalPlayers: number;
   totalBets: number;
   entries: ArenaLeaderboardEntry[];
+  /** This wallet's ranked row; null while it is unranked (no race bet yet this season). */
   me: ArenaLeaderboardEntry | null;
+  /** This wallet's claimed `@handle` (without @) from the server, ranked or not. */
+  meHandle: string | null;
 }
 
 export const ARENA_PRIZE_SLOTS = 3;
@@ -84,6 +87,7 @@ export function emptyBoard(nowMs: number): PublicPmArenaLeaderboardResponse {
     totalBets: 0,
     entries: [],
     me: null,
+    meHandle: null,
   };
 }
 
@@ -152,7 +156,10 @@ export function parseArenaResponse(v: unknown): PublicPmArenaLeaderboardResponse
     totalPlayers: num(v.totalPlayers),
     totalBets: num(v.totalBets),
     entries,
+    // `me` arrives with `rank: null` when the wallet claimed a handle before its first bet:
+    // it stays unranked (me = null) but the server's handle is still carried in meHandle.
     me: v.me == null ? null : parseEntry(v.me),
+    meHandle: isObj(v.me) ? strOrNull(strOrNull(v.me.handle)?.replace(/^@/, "")) : null,
   };
 }
 

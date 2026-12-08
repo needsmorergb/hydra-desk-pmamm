@@ -31,8 +31,16 @@ export const ARENA_BET_URL = `${API_BASE}/bet`;
 export const ARENA_HANDLE_URL = `${API_BASE}/handle`;
 const HANDLES_KEY = "hydra-desk-pmamm-arena-handles";
 const POST_TIMEOUT_MS = 10_000;
-/** give the backend a moment to see the confirmed tx before re-reading the board */
-const BET_REFRESH_DELAY_MS = 2_500;
+/** short pause after the bet record lands before re-reading the board */
+const BET_REFRESH_DELAY_MS = 500;
+/** waits before each re-POST of a bet record the backend can't see yet (4 retries) */
+const BET_RETRY_DELAYS_MS = [1_500, 3_000, 5_000, 8_000];
+
+/** null (offline/timeout), 404 tx_not_found, 408, 429 and 5xx are worth another try. */
+function isRetryableBetStatus(res: { status: number } | null): boolean {
+  if (!res) return true;
+  return res.status === 404 || res.status === 408 || res.status === 429 || res.status >= 500;
+}
 
 export type ArenaSource = "api" | "local";
 
@@ -147,11 +155,27 @@ export function useArenaLeaderboard(wallet: string, active: boolean) {
     return () => window.clearInterval(id);
   }, [active]);
 
-  /** Best-effort: record a confirmed race bet so the player shows up on the board. Never throws. */
+  /**
+   * Best-effort: record a confirmed race bet so the player shows up on the board. Never throws.
+   * The backend may not see the tx yet (devnet RPC indexing lag → 404 tx_not_found), so
+   * network errors, 404, 408, 429 and 5xx are retried on BET_RETRY_DELAYS_MS; 2xx and any
+   * other 4xx (400/409/422) stop at once.
+   */
   const submitBetRecord = useCallback(
     async (rec: BetRecord): Promise<boolean> => {
-      const res = await postJson(ARENA_BET_URL, rec);
-      const ok = !!res && res.status >= 200 && res.status < 300;
+      let ok = false;
+      for (let attempt = 0; attempt <= BET_RETRY_DELAYS_MS.length; attempt++) {
+        if (attempt > 0) {
+          await new Promise((r) => window.setTimeout(r, BET_RETRY_DELAYS_MS[attempt - 1]));
+          if (!mountedRef.current) return false;
+        }
+        const res = await postJson(ARENA_BET_URL, rec);
+        if (res && res.status >= 200 && res.status < 300) {
+          ok = true;
+          break;
+        }
+        if (!isRetryableBetStatus(res)) break;
+      }
       window.setTimeout(() => {
         if (mountedRef.current) void refresh();
       }, BET_REFRESH_DELAY_MS);
@@ -196,7 +220,7 @@ export function useArenaLeaderboard(wallet: string, active: boolean) {
     [board, wallet],
   );
   /** server handle wins; the local cache only fills in until the board catches up */
-  const handle: string | null = me?.handle ?? handles[wallet] ?? null;
+  const handle: string | null = me?.handle ?? board.meHandle ?? handles[wallet] ?? null;
 
   const seasonEndMs = Date.parse(board.season.endTs);
   const seasonLeftMs = Math.max(0, seasonEndMs - nowMs);
