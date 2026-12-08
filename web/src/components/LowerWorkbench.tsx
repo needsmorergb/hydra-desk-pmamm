@@ -54,7 +54,7 @@ export function LowerWorkbench({ pm }: { pm: PmAmmState }) {
         aria-labelledby={tabId(baseId, "how")}
         hidden={tab !== "how"}
         tabIndex={0}
-        className="mt-5 min-w-0 focus-visible:outline-none"
+        className="mt-5 min-w-0"
       >
         <HowItWorks />
       </div>
@@ -64,7 +64,7 @@ export function LowerWorkbench({ pm }: { pm: PmAmmState }) {
         aria-labelledby={tabId(baseId, "past")}
         hidden={tab !== "past"}
         tabIndex={0}
-        className="mt-5 min-w-0 focus-visible:outline-none"
+        className="mt-5 min-w-0"
       >
         <SettledMarkets pm={pm} onInspectMarket={onInspectMarket} />
       </div>
@@ -74,7 +74,7 @@ export function LowerWorkbench({ pm }: { pm: PmAmmState }) {
         aria-labelledby={tabId(baseId, "log")}
         hidden={tab !== "log"}
         tabIndex={0}
-        className="mt-5 min-w-0 focus-visible:outline-none"
+        className="mt-5 min-w-0"
       >
         <DecisionLedger pm={pm} focus={focus} />
       </div>

@@ -334,9 +334,9 @@ function Metrics({ view, spot }: { view: MarketView; spot: number | null }) {
       ? { label: "Bot fair odds", value: fmtPct(fair), sub: "YES, from live SOL price" }
       : { label: "Starting odds", value: fmtPct(startOdds), sub: startOdds === null ? "Not recorded for this pool" : "YES when the pool opened" },
     {
-      label: "Pool depth L_eff",
+      label: "Live pool depth",
       value: state.resolved ? "--" : fmtUsdc(state.lEff, 0),
-      sub: state.resolved ? "Pool settled" : "Shrinks toward expiry",
+      sub: state.resolved ? "Pool settled" : "L_eff · shrinks toward expiry",
     },
     {
       label: "Time left",

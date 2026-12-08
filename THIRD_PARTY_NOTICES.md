@@ -28,3 +28,15 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+---
+
+## Archivo (web/public/fonts/archivo-400-800.woff2)
+
+Copyright 2016 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo).
+Licensed under the SIL Open Font License, Version 1.1 — https://openfontlicense.org/open-font-license-official-text/
+
+## IBM Plex Mono (web/public/fonts/ibm-plex-mono-400/500/600.woff2)
+
+Copyright © 2017 IBM Corp. with Reserved Font Name "Plex".
+Licensed under the SIL Open Font License, Version 1.1 — https://openfontlicense.org/open-font-license-official-text/

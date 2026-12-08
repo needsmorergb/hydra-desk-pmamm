@@ -1,6 +1,43 @@
 @import "tailwindcss";
 
 /*
+ * Self-hosted Hydra typefaces (same files and axes as hydra-web tokens.css).
+ * Archivo is variable on wght + wdth; IBM Plex Mono ships real 400/500/600
+ * cuts so `font-semibold` on mono text never falls back to faux bold.
+ * Absolute /fonts/ paths are public-dir URLs; Vite rewrites them against
+ * `base: "./"` at build time.
+ */
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 400 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  src: url("/fonts/archivo-400-800.woff2") format("woff2-variations");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-600.woff2") format("woff2");
+}
+
+/*
  * HYDRA / pm-AMM obsidian design tokens.
  * Ground #020205, surfaces #06070c / #0a0b11 / #10111a, hairline borders.
  * Accent blue is the brand; green/red are reserved for YES/NO data only.
@@ -146,10 +183,14 @@
     font-feature-settings: "tnum" 1, "zero" 1;
   }
 
+  /* obsidian card: 1px specular top hairline + soft elevation, one box-shadow */
   .card {
     background: var(--color-surface);
     border: 1px solid var(--color-line);
     border-radius: var(--radius-card);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 8px 24px rgba(0, 0, 0, 0.35);
     transition: border-color 160ms ease;
   }
   .card:hover {

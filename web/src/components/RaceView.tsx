@@ -1,5 +1,5 @@
-import { useId, useState, type ReactNode } from "react";
-import { Check, ChevronDown, Clock, Copy, ExternalLink, Info, Trophy, Wallet } from "lucide-react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { CheckCircle2, Check, ChevronDown, Clock, Copy, ExternalLink, Trophy, Wallet, X } from "lucide-react";
 import type { PmAmmState } from "../hooks/usePmAmm";
 import { safeQuote } from "../hooks/usePmAmm";
 import { usePmRace, type PmRaceState, type RaceItemView, type RaceLegView } from "../hooks/usePmRace";
@@ -9,10 +9,13 @@ import {
   RACE_DEFAULT_RULES,
   formatCompactUsd,
   formatPriceUsd,
+  formatScoutType,
   formatSourceLabel,
+  formatUpdatedAgo,
   raceQuestion,
   type RaceStatus,
 } from "../lib/raceTypes";
+import { DESK_URL, RACE_SHARE_URL } from "../lib/solana";
 import { TabList, panelId, tabId } from "./TabList";
 
 const BET_CHIPS = [1, 5, 10, 25] as const;
@@ -155,6 +158,64 @@ function RulesStrip({ race }: { race: RaceItemView | null }) {
   );
 }
 
+// ---------------------------------------------------------------- odds sum
+
+/** "Odds sum" pill with a click/keyboard `?` toggle that explains why the five YES prices needn't add to 100%. */
+function OddsSumBadge({ pct }: { pct: number | null }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLSpanElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const noteId = useId();
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      btnRef.current?.focus();
+    };
+    const onDown = (e: PointerEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [open]);
+  return (
+    <span ref={wrapRef} className="relative inline-flex items-center">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-line-strong py-0.5 pl-2.5 pr-1 text-[11.5px] text-fg-muted">
+        Odds sum: <span className="num text-fg">{pct === null ? "--" : `${pct.toFixed(1)}%`}</span>
+        <button
+          ref={btnRef}
+          type="button"
+          aria-expanded={open}
+          aria-controls={noteId}
+          aria-label="What does odds sum mean?"
+          onClick={() => setOpen((o) => !o)}
+          className={`inline-flex size-5 items-center justify-center rounded-full border text-[11px] font-semibold leading-none ${
+            open ? "border-accent bg-accent/15 text-fg" : "border-line-strong text-fg-muted hover:text-fg"
+          }`}
+        >
+          ?
+        </button>
+      </span>
+      {open && (
+        <span
+          id={noteId}
+          role="note"
+          className="absolute left-0 top-full z-20 mt-1.5 block w-[min(20rem,calc(100vw-3rem))] animate-fade-in rounded-[10px] border border-line-strong bg-raised px-3 py-2.5 text-[12.5px] leading-relaxed text-fg-muted shadow-[0_16px_40px_-16px_rgba(0,0,0,0.9)]"
+        >
+          <span className="font-semibold text-fg">Combined odds:</span> each token is its own YES/NO pool and prices on
+          its own, so the five YES prices don&apos;t have to add up to exactly 100%. The win share column rescales them to
+          100%.
+        </span>
+      )}
+    </span>
+  );
+}
+
 // ---------------------------------------------------------------- hero
 
 function RaceHero({ view }: { view: RaceItemView }) {
@@ -170,23 +231,11 @@ function RaceHero({ view }: { view: RaceItemView }) {
             <Clock size={12} aria-hidden /> TWAP window active
           </span>
         )}
-        <span
-          className="inline-flex items-center gap-1 rounded-full border border-line-strong px-2.5 py-0.5 text-[11.5px] text-fg-muted"
-          title="Each token is its own YES/NO pool and prices independently, so the five YES prices don't have to add up to exactly 100%. The win share column rescales them to 100%."
-        >
-          Odds sum:{" "}
-          <span className="num text-fg">{view.oddsSumPct === null ? "--" : `${view.oddsSumPct.toFixed(1)}%`}</span>
-          <Info size={12} aria-hidden />
-        </span>
+        <OddsSumBadge pct={view.oddsSumPct} />
         <span className="text-[12px] text-fg-faint">
           {view.liveOdds ? "Odds read live from Solana devnet" : "Odds from the race feed (devnet read unavailable)"}
         </span>
       </div>
-
-      <p className="mt-1.5 text-[12px] text-fg-faint">
-        Each token is its own YES/NO pool and prices independently, so the five YES prices don't have to add up to
-        exactly 100%. The win share column rescales them to 100%.
-      </p>
 
       <h2 className="mt-3 text-[22px] leading-tight font-semibold sm:text-[26px]">{raceQuestion(race)}</h2>
 
@@ -226,10 +275,21 @@ function RaceHero({ view }: { view: RaceItemView }) {
 
 // ---------------------------------------------------------------- bet drawer
 
-function BetDrawer({ pm, rs, view, lv }: { pm: PmAmmState; rs: PmRaceState; view: RaceItemView; lv: RaceLegView }) {
+function BetDrawer({
+  pm,
+  rs,
+  view,
+  lv,
+  onConfirmed,
+}: {
+  pm: PmAmmState;
+  rs: PmRaceState;
+  view: RaceItemView;
+  lv: RaceLegView;
+  onConfirmed: (r: RaceBetReceipt) => void;
+}) {
   const [side, setSide] = useState<"yes" | "no">("yes");
   const [usd, setUsd] = useState<number>(5);
-  const [receiptSig, setReceiptSig] = useState<string | null>(null);
   const pda = lv.leg.marketPda;
   const amountRaw = usd * RAW;
   const q = safeQuote(lv.market, side === "yes" ? "usdcToYes" : "usdcToNo", amountRaw);
@@ -240,14 +300,25 @@ function BetDrawer({ pm, rs, view, lv }: { pm: PmAmmState; rs: PmRaceState; view
   const ticker = lv.leg.ticker || "this token";
 
   const onBet = async () => {
-    setReceiptSig(null);
+    // snapshot what the visitor saw at click time; the quote moves after refresh()
+    const snap = {
+      groupPda: view.race.groupPda,
+      legIndex: lv.leg.legIndex,
+      ticker: lv.leg.ticker,
+      name: lv.leg.name,
+      mint: lv.leg.mint,
+      side,
+      usd,
+      shares: q?.out ?? null,
+      avgPrice: q?.avgPrice ?? null,
+    };
     const res = await rs.bet({
       marketPda: pda,
       side,
       amountRaw,
       autoFund: needsFunds,
     });
-    if (res.ok) setReceiptSig(res.sig);
+    if (res.ok) onConfirmed({ ...snap, sig: res.sig });
   };
 
   if (!legOpen) {
@@ -270,7 +341,7 @@ function BetDrawer({ pm, rs, view, lv }: { pm: PmAmmState; rs: PmRaceState; view
               type="button"
               aria-pressed={side === s}
               onClick={() => setSide(s)}
-              className={`min-h-9 rounded-[8px] px-3 text-[13px] font-semibold ${
+              className={`min-h-11 rounded-[8px] px-3 text-[13px] font-semibold sm:min-h-9 ${
                 side === s ? (s === "yes" ? "bg-yes/15 text-yes" : "bg-no/15 text-no") : "text-fg-muted hover:text-fg"
               }`}
             >
@@ -285,7 +356,7 @@ function BetDrawer({ pm, rs, view, lv }: { pm: PmAmmState; rs: PmRaceState; view
               type="button"
               aria-pressed={usd === c}
               onClick={() => setUsd(c)}
-              className={`num min-h-9 rounded-[8px] border px-3 text-[13px] ${
+              className={`num min-h-11 min-w-11 rounded-[8px] border px-3 text-[13px] sm:min-h-9 sm:min-w-0 ${
                 usd === c ? "border-accent bg-accent/15 text-fg" : "border-line text-fg-muted hover:text-fg"
               }`}
             >
@@ -315,7 +386,7 @@ function BetDrawer({ pm, rs, view, lv }: { pm: PmAmmState; rs: PmRaceState; view
           type="button"
           onClick={onBet}
           disabled={busy || !q}
-          className={`inline-flex min-h-10 items-center gap-2 rounded-[10px] px-4 text-[14px] font-semibold disabled:opacity-50 ${
+          className={`inline-flex min-h-11 items-center gap-2 rounded-[10px] px-4 text-[14px] font-semibold disabled:opacity-50 sm:min-h-10 ${
             side === "yes" ? "bg-yes text-ground" : "bg-no text-ground"
           }`}
         >
@@ -326,10 +397,93 @@ function BetDrawer({ pm, rs, view, lv }: { pm: PmAmmState; rs: PmRaceState; view
               ? `Get $1,000 Free & Bet $${usd}`
               : `Buy ${side.toUpperCase()} ${ticker} · $${usd}`}
         </button>
-        {receiptSig && <TxLink sig={receiptSig}>Bet receipt on Solscan</TxLink>}
       </div>
       <p className="text-[12px] text-fg-faint">Solana devnet · test mUSDC only. No real money.</p>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- bet receipt
+
+interface RaceBetReceipt {
+  groupPda: string;
+  legIndex: number;
+  ticker: string;
+  name: string;
+  mint: string;
+  side: "yes" | "no";
+  usd: number;
+  /** raw 6-dp shares quoted at click time */
+  shares: number | null;
+  avgPrice: number | null;
+  sig: string;
+}
+
+/** Post-bet confirmation for a race leg (same craft as the SOL desk's TradeReceipt). */
+function RaceReceipt({ r, onDismiss }: { r: RaceBetReceipt; onDismiss: () => void }) {
+  const side = r.side.toUpperCase();
+  const ticker = r.ticker || "this token";
+  const txUrl = solscanTx(r.sig);
+  const tweet = [
+    `I picked ${ticker} (${side}) in this hour's HYDRA 5-Token Scout Race on Solana devnet.`,
+    r.mint ? `Mint: ${r.mint}` : null,
+    `Tx: ${txUrl}`,
+    `Pick yours: ${RACE_SHARE_URL}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const shareHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweet)}`;
+  const action =
+    "inline-flex min-h-11 items-center rounded-[8px] border border-line bg-well px-3 text-[13px] font-medium text-fg hover:border-line-strong sm:min-h-10";
+  return (
+    <section
+      role="status"
+      aria-label="Race bet confirmed"
+      className="card relative mt-3 min-w-0 animate-fade-in overflow-hidden px-4 py-3.5"
+    >
+      <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-accent" />
+      <div className="flex items-start gap-3">
+        <CheckCircle2 size={20} aria-hidden className="mt-0.5 shrink-0 text-accent" />
+        <div className="min-w-0 flex-1">
+          <p className="text-[14.5px] font-semibold text-fg">
+            Confirmed on Solana Devnet:{" "}
+            <span className="num font-medium">
+              Bought {side} {ticker} · ${r.usd}
+              {r.shares !== null && ` → ~${fmtShares(r.shares)} shares`}
+              {r.avgPrice !== null && ` at ${fmtCents(r.avgPrice)}`}
+            </span>
+          </p>
+          <p className="mt-0.5 text-[13px] text-fg-muted">
+            {r.side === "yes"
+              ? `Pays ${r.shares !== null ? fmtDollars(r.shares) : "$1.00/share"} if ${ticker} gains the most this hour.`
+              : `Pays ${r.shares !== null ? fmtDollars(r.shares) : "$1.00/share"} if ${ticker} does not win (or the race is cancelled).`}{" "}
+            <span className="text-fg-faint">Test mUSDC only.</span>
+          </p>
+          <div className="mt-1">
+            <MintLine mint={r.mint} label={r.name ? `${ticker} · ${r.name} mint` : "Mint"} />
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            <a href={txUrl} target="_blank" rel="noopener noreferrer" className={action}>
+              View on Solscan ↗
+            </a>
+            <a href={shareHref} target="_blank" rel="noopener noreferrer" className={action}>
+              Share my pick on X ↗
+            </a>
+            <a href={DESK_URL} className={`${action} border-accent/40 text-accent-hi`}>
+              Explore HYDRA Desk →
+            </a>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label="Dismiss bet receipt"
+          className="-mr-1.5 -mt-1 flex size-10 shrink-0 items-center justify-center rounded-[8px] text-fg-muted hover:bg-raised hover:text-fg"
+        >
+          <X size={18} aria-hidden />
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -343,6 +497,9 @@ function LegRow({
   rank,
   open,
   onToggle,
+  receipt,
+  onConfirmed,
+  onDismissReceipt,
 }: {
   pm: PmAmmState;
   rs: PmRaceState;
@@ -351,6 +508,9 @@ function LegRow({
   rank: number;
   open: boolean;
   onToggle: () => void;
+  receipt: RaceBetReceipt | null;
+  onConfirmed: (r: RaceBetReceipt) => void;
+  onDismissReceipt: () => void;
 }) {
   const { leg } = lv;
   const isWinner = view.winnerIndex === leg.legIndex;
@@ -382,7 +542,7 @@ function LegRow({
             </span>
             {leg.scoutTypes.map((s) => (
               <span key={s} className="rounded-[6px] border border-line px-1.5 py-px">
-                {s}
+                {formatScoutType(s)}
               </span>
             ))}
           </div>
@@ -446,7 +606,7 @@ function LegRow({
                 aria-expanded={open}
                 aria-controls={drawerId}
                 onClick={onToggle}
-                className="inline-flex items-center gap-1 rounded-[8px] border border-line-strong px-2.5 py-1 text-[12.5px] font-semibold text-fg hover:border-accent"
+                className="inline-flex min-h-11 items-center gap-1 rounded-[8px] border border-line-strong px-2.5 text-[12.5px] font-semibold text-fg hover:border-accent sm:min-h-9"
               >
                 Quick bet <ChevronDown size={13} aria-hidden className={open ? "rotate-180" : ""} />
               </button>
@@ -454,9 +614,10 @@ function LegRow({
           </div>
         </div>
       </div>
+      {receipt && <RaceReceipt r={receipt} onDismiss={onDismissReceipt} />}
       {open && view.tradable && (
         <div id={drawerId} className="mt-3 border-t border-line pt-3">
-          <BetDrawer pm={pm} rs={rs} view={view} lv={lv} />
+          <BetDrawer pm={pm} rs={rs} view={view} lv={lv} onConfirmed={onConfirmed} />
         </div>
       )}
     </li>
@@ -465,14 +626,26 @@ function LegRow({
 
 function Leaderboard({ pm, rs, view }: { pm: PmAmmState; rs: PmRaceState; view: RaceItemView }) {
   const [order, setOrder] = useState<"change" | "legs">("change");
-  const [openLeg, setOpenLeg] = useState<number | null>(null);
   const idBase = useId();
-  const rows =
-    order === "legs"
-      ? view.legs
-      : [...view.legs].sort(
-          (a, b) => (b.returnPct ?? -Infinity) - (a.returnPct ?? -Infinity) || a.leg.legIndex - b.leg.legIndex,
-        );
+  const group = view.race.groupPda;
+  const byChange = [...view.legs].sort(
+    (a, b) => (b.returnPct ?? -Infinity) - (a.returnPct ?? -Infinity) || a.leg.legIndex - b.leg.legIndex,
+  );
+  const rows = order === "legs" ? view.legs : byChange;
+
+  // Zero-click start: while a race is open, the #1 ranked leg's bet drawer starts open.
+  // The leg is latched once per race (ranks re-sort as prices move); any manual toggle,
+  // including closing it, wins for the rest of that race. Both reset when a new race arrives.
+  const canAutoOpen = view.displayStatus === "open" && view.tradable && byChange.length > 0;
+  const [autoLeg, setAutoLeg] = useState<{ group: string; leg: number } | null>(null);
+  if (canAutoOpen && autoLeg?.group !== group) setAutoLeg({ group, leg: byChange[0].leg.legIndex });
+  const [manual, setManual] = useState<{ group: string; leg: number | null } | null>(null);
+  const openLeg =
+    manual?.group === group ? manual.leg : canAutoOpen && autoLeg?.group === group ? autoLeg.leg : null;
+  const toggle = (idx: number) => setManual({ group, leg: openLeg === idx ? null : idx });
+
+  const [receipt, setReceipt] = useState<RaceBetReceipt | null>(null);
+  const liveReceipt = receipt?.groupPda === group ? receipt : null;
   return (
     <section aria-labelledby="race-board-title" className="mt-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -482,7 +655,7 @@ function Leaderboard({ pm, rs, view }: { pm: PmAmmState; rs: PmRaceState; view: 
         <TabList
           tabs={[
             { key: "change", label: "By % change" },
-            { key: "legs", label: "Leg order" },
+            { key: "legs", label: "Pool order" },
           ]}
           value={order}
           onChange={setOrder}
@@ -502,7 +675,10 @@ function Leaderboard({ pm, rs, view }: { pm: PmAmmState; rs: PmRaceState; view: 
               lv={lv}
               rank={i + 1}
               open={openLeg === lv.leg.legIndex}
-              onToggle={() => setOpenLeg((o) => (o === lv.leg.legIndex ? null : lv.leg.legIndex))}
+              onToggle={() => toggle(lv.leg.legIndex)}
+              receipt={liveReceipt?.legIndex === lv.leg.legIndex ? liveReceipt : null}
+              onConfirmed={setReceipt}
+              onDismissReceipt={() => setReceipt(null)}
             />
           ))}
         </ol>
@@ -540,8 +716,8 @@ function ProofStrip({ view }: { view: RaceItemView }) {
         On-chain proof
       </h2>
       <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-[13px]">
-        <AcctLink addr={race.groupPda}>GroupMarket account</AcctLink>
-        <TxLink sig={race.createGroupSignature}>Group init tx</TxLink>
+        <AcctLink addr={race.groupPda}>Race contract (Solscan)</AcctLink>
+        <TxLink sig={race.createGroupSignature}>Race open tx</TxLink>
         <TxLink sig={race.resolveSignature}>Settlement tx</TxLink>
       </div>
       <details className="mt-3 rounded-[10px] border border-line bg-well px-3 py-2">
@@ -637,7 +813,7 @@ function PastRace({ pm, rs, view }: { pm: PmAmmState; rs: PmRaceState; view: Rac
       )}
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px]">
         <TxLink sig={race.resolveSignature}>Settlement tx</TxLink>
-        <AcctLink addr={race.groupPda}>GroupMarket</AcctLink>
+        <AcctLink addr={race.groupPda}>Race contract</AcctLink>
       </div>
       <details className="mt-2">
         <summary className="cursor-pointer text-[12.5px] text-fg-muted hover:text-fg">
@@ -699,21 +875,25 @@ export function RaceView({ pm, onSwitchToSol }: { pm: PmAmmState; onSwitchToSol:
   const { data, current } = rs;
   return (
     <section aria-labelledby="race-title" className="mx-auto max-w-6xl px-4 pb-10 pt-5">
-      <p className="text-[11.5px] font-medium tracking-[0.14em] text-accent-hi">
-        HOURLY 5-TOKEN SCOUT RACE · SOLANA DEVNET
-      </p>
-      <h1 id="race-title" className="mt-2 text-[26px] leading-[1.15] font-semibold sm:text-[32px]">
+      <ul className="flex flex-wrap gap-1.5" aria-label="Race basics">
+        <li className="rounded-full border border-accent/40 bg-accent/10 px-2.5 py-1 text-[11px] font-semibold tracking-[0.12em] text-accent-hi">
+          SOLANA DEVNET · TEST mUSDC
+        </li>
+        <li className="rounded-full border border-line-strong px-2.5 py-1 text-[11px] font-semibold tracking-[0.12em] text-fg-muted">
+          HYDRA NEVER TRADES THIS RACE
+        </li>
+      </ul>
+      <h1 id="race-title" className="mt-3 text-[26px] leading-[1.15] font-semibold sm:text-[32px]">
         Which Hydra scout pick gains the most this hour?
       </h1>
-      <p className="mt-2 max-w-[78ch] text-[14px] leading-relaxed text-fg-muted">
-        Solana devnet · test mUSDC only. Every hour, Hydra picks its top 5 liquid scout tokens, opens an even-odds (20%
-        each) 5-outcome pm-AMM race, records 5-min CoinGecko Onchain / pool TWAPs, and settles automatically at expiry.
-        Hydra never trades this race.
+      <p className="mt-2 max-w-[72ch] text-[14px] leading-relaxed text-fg-muted">
+        Every hour five liquid Hydra scout picks start at even odds; bet free test mUSDC on the one you think gains the
+        most, and the race settles on-chain from 5-minute CoinGecko Onchain TWAPs.
       </p>
       <p className="mt-1 text-[12px] text-fg-faint">
-        Race data: {rs.source === "api" ? "Hydra race API" : rs.source === "static" ? "published race log" : "--"}
-        {data?.asOf ? ` · as of ${data.asOf}` : ""}
-        {rs.lastSyncedAt ? ` · checked ${new Date(rs.lastSyncedAt).toISOString().slice(11, 19)} UTC` : ""}
+        <span className="num">{formatUpdatedAgo(data?.asOf, rs.now)}</span>
+        {" · "}
+        {rs.source === "api" ? "Hydra race API" : rs.source === "static" ? "Published race log" : "Race feed: --"}
       </p>
 
       {rs.loadError && (
