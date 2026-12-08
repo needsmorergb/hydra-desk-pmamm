@@ -61,10 +61,12 @@ export function ProbabilityBar({ yesProb, previewPriceAfter, fairYes, winner = n
           aria-valuenow={pct}
           aria-valuetext={label}
           aria-label="Pool odds for YES"
-          className="flex h-2 w-full gap-[2px] rounded-full bg-ground"
+          className="hx-prob-bar relative h-2 w-full overflow-hidden rounded-full bg-no/65"
         >
-          <span className="h-full rounded-l-full bg-yes" style={{ width: `calc(${p * 100}% - 1px)` }} />
-          <span className="h-full flex-1 rounded-r-full bg-no/65" />
+          <span
+            className="absolute inset-0 bg-gradient-to-r from-yes/80 to-yes shadow-[0_0_12px_rgba(0,255,157,0.6)]"
+            style={{ transform: `scaleX(${p})` }}
+          />
         </div>
         {fair !== null && (
           <>

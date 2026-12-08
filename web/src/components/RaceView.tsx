@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CheckCircle2, Check, ChevronDown, Clock, Copy, ExternalLink, Trophy, Wallet, X } from "lucide-react";
 import type { PmAmmState } from "../hooks/usePmAmm";
 import { safeQuote } from "../hooks/usePmAmm";
@@ -15,7 +15,8 @@ import {
   raceQuestion,
   type RaceStatus,
 } from "../lib/raceTypes";
-import { DESK_URL, RACE_SHARE_URL } from "../lib/solana";
+import { DEMO_URL, DESK_URL, RACE_SHARE_URL } from "../lib/solana";
+import { useTickFlash } from "../hooks/useTickFlash";
 import { TabList, panelId, tabId } from "./TabList";
 
 const BET_CHIPS = [1, 5, 10, 25] as const;
@@ -37,8 +38,9 @@ function StatusPill({ status }: { status: RaceStatus }) {
   const s = STATUS_STYLE[status];
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold tracking-[0.08em] ${s.cls}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold tracking-[0.08em] ${s.cls}`}
     >
+      {status === "open" && <span aria-hidden className="hx-beacon h-1.5 w-1.5 rounded-full bg-current" />}
       {s.label}
     </span>
   );
@@ -100,11 +102,12 @@ function AcctLink({ addr, children }: { addr: string | null | undefined; childre
 }
 
 function ChangeText({ pct, className = "" }: { pct: number | null; className?: string }) {
+  const flash = useTickFlash(pct === null ? null : Math.round(pct * 100) / 100);
   if (pct === null) return <span className={`num text-fg-faint ${className}`}>--</span>;
   const up = pct > 0;
   const down = pct < 0;
   return (
-    <span className={`num font-semibold ${up ? "text-yes" : down ? "text-no" : "text-fg-muted"} ${className}`}>
+    <span className={`num font-semibold ${up ? "text-yes" : down ? "text-no" : "text-fg-muted"} ${flash} ${className}`}>
       {up ? "▲ " : down ? "▼ " : ""}
       {formatSignedPct(pct, 2)}
     </span>
@@ -155,6 +158,25 @@ function RulesStrip({ race }: { race: RaceItemView | null }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The rules strip behind a one-line summary, so it never pushes the board below the fold. */
+function RulesDetails({ race, className = "" }: { race: RaceItemView | null; className?: string }) {
+  const r = rulesFor(race);
+  return (
+    <details className={`group rounded-[10px] border border-line bg-well/70 px-3 py-2 ${className}`}>
+      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 text-[12.5px] font-medium text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden">
+        Rules: {RACE_DEFAULT_RULES.legs} scout picks · {formatCompactUsd(r.minLiq)}+ liq · {r.minAge}h+ age · {r.twap}m
+        TWAP
+        <span aria-hidden className="ml-auto transition-transform group-open:rotate-90">
+          ▸
+        </span>
+      </summary>
+      <div className="mt-2 pb-1">
+        <RulesStrip race={race} />
+      </div>
+    </details>
   );
 }
 
@@ -225,7 +247,7 @@ function RaceHero({ view }: { view: RaceItemView }) {
   const urgent = view.displayStatus === "open" && view.secondsLeft > 0 && view.secondsLeft <= 5 * 60;
   const seeded = race.budgetPerLegUsdc > 0 ? race.budgetPerLegUsdc * race.legs.length : null;
   return (
-    <div className="card px-4 py-4 sm:px-5">
+    <div className="card-arena hx-enter px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-center gap-2">
         <StatusPill status={view.displayStatus} />
         {view.twapWindowActive && (
@@ -233,7 +255,6 @@ function RaceHero({ view }: { view: RaceItemView }) {
             <Clock size={12} aria-hidden /> TWAP window active
           </span>
         )}
-        <OddsSumBadge pct={view.oddsSumPct} />
         <span className="text-[12px] text-fg-faint">
           {view.liveOdds ? "Odds read live from Solana devnet" : "Odds from the race feed (devnet read unavailable)"}
         </span>
@@ -244,7 +265,7 @@ function RaceHero({ view }: { view: RaceItemView }) {
       <dl className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <div className="well px-3 py-2">
           <dt className="text-[12px] text-fg-muted">{view.displayStatus === "open" ? "Time left" : "Ended"}</dt>
-          <dd className={`num mt-0.5 text-[20px] font-semibold ${urgent ? "text-warn" : "text-fg"}`} aria-live="off">
+          <dd className={`num mt-0.5 text-[20px] font-semibold ${urgent ? "hx-countdown-urgent" : "text-fg"}`} aria-live="off">
             {view.displayStatus === "open"
               ? fmtLeft(view.secondsLeft)
               : view.endSecs !== null
@@ -268,9 +289,6 @@ function RaceHero({ view }: { view: RaceItemView }) {
           <dd className="num mt-0.5 text-[15px] text-fg">{race.legs.length}</dd>
         </div>
       </dl>
-      <div className="mt-3">
-        <RulesStrip race={view} />
-      </div>
     </div>
   );
 }
@@ -343,7 +361,7 @@ function BetDrawer({
               type="button"
               aria-pressed={side === s}
               onClick={() => setSide(s)}
-              className={`min-h-11 rounded-[8px] px-3 text-[13px] font-semibold sm:min-h-9 ${
+              className={`hx-press min-h-11 rounded-[8px] px-3 text-[13px] font-semibold sm:min-h-9 ${
                 side === s ? (s === "yes" ? "bg-yes/15 text-yes" : "bg-no/15 text-no") : "text-fg-muted hover:text-fg"
               }`}
             >
@@ -358,7 +376,7 @@ function BetDrawer({
               type="button"
               aria-pressed={usd === c}
               onClick={() => setUsd(c)}
-              className={`num min-h-11 min-w-11 rounded-[8px] border px-3 text-[13px] sm:min-h-9 sm:min-w-0 ${
+              className={`hx-press hx-chip num min-h-11 min-w-11 rounded-[8px] border px-3 text-[13px] sm:min-h-9 sm:min-w-0 ${
                 usd === c ? "border-accent bg-accent/15 text-fg" : "border-line text-fg-muted hover:text-fg"
               }`}
             >
@@ -388,9 +406,9 @@ function BetDrawer({
           type="button"
           onClick={onBet}
           disabled={busy || !q}
-          className={`inline-flex min-h-11 items-center gap-2 rounded-[10px] px-4 text-[14px] font-semibold disabled:opacity-50 sm:min-h-10 ${
+          className={`hx-press inline-flex min-h-11 items-center gap-2 rounded-[10px] px-4 text-[14px] font-semibold disabled:opacity-50 sm:min-h-10 ${
             side === "yes" ? "bg-yes text-ground" : "bg-no text-ground"
-          }`}
+          } ${needsFunds && !busy ? "hx-shimmer-cta shadow-[0_6px_24px_-6px_rgba(0,255,157,0.6)]" : ""}`}
         >
           {needsFunds && <Wallet size={15} aria-hidden />}
           {busy
@@ -441,11 +459,11 @@ function RaceReceipt({ r, onDismiss }: { r: RaceBetReceipt; onDismiss: () => voi
     <section
       role="status"
       aria-label="Race bet confirmed"
-      className="card relative mt-3 min-w-0 animate-fade-in overflow-hidden px-4 py-3.5"
+      className="card hx-receipt relative mt-3 min-w-0 overflow-hidden px-4 py-3.5"
     >
       <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-accent" />
       <div className="flex items-start gap-3">
-        <CheckCircle2 size={20} aria-hidden className="mt-0.5 shrink-0 text-accent" />
+        <CheckCircle2 size={20} aria-hidden className="hx-receipt-check mt-0.5 shrink-0 text-yes" />
         <div className="min-w-0 flex-1">
           <p className="text-[14.5px] font-semibold text-fg">
             Confirmed on Solana Devnet:{" "}
@@ -520,8 +538,14 @@ function LegRow({
   const barPct = lv.share ?? lv.yesPrice;
   const drawerId = useId();
   const held = lv.heldYes > 0 || lv.heldNo > 0;
+  const yesFlash = useTickFlash(lv.yesPrice === null ? null : Math.round(lv.yesPrice * 100));
   return (
-    <li className={`card px-4 py-3 ${leader ? "border-yes/40" : ""}`}>
+    <li
+      className={`card hx-enter px-4 py-3 ${
+        leader ? "border-yes/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_0_28px_-8px_rgba(0,255,157,0.5)]" : ""
+      }`}
+      style={{ "--stagger": `${Math.min(rank - 1, 5) * 60}ms` } as CSSProperties}
+    >
       <div className="grid gap-3 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-start">
         {/* identity */}
         <div className="min-w-0">
@@ -572,7 +596,7 @@ function LegRow({
         <div className="min-w-0">
           <div className="flex items-baseline justify-between gap-2 text-[13px]">
             <span>
-              <span className="num font-semibold text-fg">{fmtCents(lv.yesPrice)}</span>
+              <span className={`num font-semibold text-fg ${yesFlash}`}>{fmtCents(lv.yesPrice)}</span>
               <span className="text-fg-faint"> YES</span>
             </span>
             <span className="text-fg-muted">
@@ -582,10 +606,10 @@ function LegRow({
           </div>
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-well" aria-hidden>
             <div
-              className="h-full rounded-full bg-accent"
-              style={{
-                width: `${Math.max(0, Math.min(1, barPct ?? 0)) * 100}%`,
-              }}
+              className={`hx-odds-fill h-full w-full rounded-full ${
+                leader ? "bg-gradient-to-r from-accent to-yes" : "bg-gradient-to-r from-accent/80 to-accent-hi"
+              }`}
+              style={{ transform: `scaleX(${Math.max(0, Math.min(1, barPct ?? 0))})` }}
             />
           </div>
           <p className="mt-1.5 text-[12px] text-fg-muted">
@@ -608,18 +632,28 @@ function LegRow({
                 aria-expanded={open}
                 aria-controls={drawerId}
                 onClick={onToggle}
-                className="inline-flex min-h-11 items-center gap-1 rounded-[8px] border border-line-strong px-2.5 text-[12.5px] font-semibold text-fg hover:border-accent sm:min-h-9"
+                className="hx-press inline-flex min-h-11 items-center gap-1 rounded-[8px] border border-line-strong px-2.5 text-[12.5px] font-semibold text-fg hover:border-accent sm:min-h-9"
               >
-                Quick bet <ChevronDown size={13} aria-hidden className={open ? "rotate-180" : ""} />
+                Quick bet{" "}
+                <ChevronDown
+                  size={13}
+                  aria-hidden
+                  className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+                />
               </button>
             )}
           </div>
         </div>
       </div>
       {receipt && <RaceReceipt r={receipt} onDismiss={onDismissReceipt} />}
-      {open && view.tradable && (
-        <div id={drawerId} className="mt-3 border-t border-line pt-3">
-          <BetDrawer pm={pm} rs={rs} view={view} lv={lv} onConfirmed={onConfirmed} />
+      {view.tradable && (
+        // stays mounted so it can animate; closed = inert + hidden after the collapse
+        <div id={drawerId} className="hx-drawer" data-open={open} inert={!open}>
+          <div className="hx-drawer-inner">
+            <div className="mt-3 border-t border-line pt-3">
+              <BetDrawer pm={pm} rs={rs} view={view} lv={lv} onConfirmed={onConfirmed} />
+            </div>
+          </div>
         </div>
       )}
     </li>
@@ -651,9 +685,12 @@ function Leaderboard({ pm, rs, view }: { pm: PmAmmState; rs: PmRaceState; view: 
   return (
     <section aria-labelledby="race-board-title" className="mt-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="race-board-title" className="text-[17px] font-semibold">
-          Leaderboard &amp; odds
-        </h2>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <h2 id="race-board-title" className="text-[17px] font-semibold">
+            Leaderboard &amp; odds
+          </h2>
+          <OddsSumBadge pct={view.oddsSumPct} />
+        </div>
         <TabList
           tabs={[
             { key: "change", label: "By % change" },
@@ -685,6 +722,7 @@ function Leaderboard({ pm, rs, view }: { pm: PmAmmState; rs: PmRaceState; view: 
           ))}
         </ol>
       </div>
+      <RulesDetails race={view} className="mt-3" />
     </section>
   );
 }
@@ -770,13 +808,60 @@ function ProofStrip({ view }: { view: RaceItemView }) {
 
 // ---------------------------------------------------------------- history
 
+function winnerOf(view: RaceItemView): RaceLegView | null {
+  return view.winnerIndex === null ? null : (view.legs.find((l) => l.leg.legIndex === view.winnerIndex) ?? null);
+}
+
+/** Newest resolved race with a recorded winner (by end time; the feed order is not assumed). */
+function latestResolvedOf(history: RaceItemView[]): RaceItemView | null {
+  let best: RaceItemView | null = null;
+  for (const v of history) {
+    if (v.displayStatus !== "resolved" || winnerOf(v) === null) continue;
+    if (!best || (v.endSecs ?? -Infinity) > (best.endSecs ?? -Infinity)) best = v;
+  }
+  return best;
+}
+
+/** Winning token of a settled race: ticker + name, full mint, return pill, start→end TWAP and source. */
+function WinnerBlock({ winner, featured = false }: { winner: RaceLegView; featured?: boolean }) {
+  return (
+    <div className={`grid gap-2 ${featured ? "" : "sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"}`}>
+      <div className="min-w-0">
+        <p className={featured ? "text-[18px] leading-snug" : "text-[14px]"}>
+          <Trophy
+            size={featured ? 18 : 13}
+            aria-hidden
+            className={`inline text-yes ${featured ? "mr-1.5 -mt-1 drop-shadow-[0_0_8px_rgba(0,255,157,0.7)]" : "mr-1"}`}
+          />
+          {!featured && "Winner "}
+          <span className="font-semibold text-fg">{winner.leg.ticker || "--"}</span>{" "}
+          <span className="text-fg-muted">{winner.leg.name}</span>
+        </p>
+        <MintLine mint={winner.leg.mint} />
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px]">
+        {featured ? (
+          <ChangeText pct={winner.returnPct} className="text-[22px]" />
+        ) : (
+          <span className="rounded-lg border border-yes/35 bg-yes/12 px-2.5 py-1">
+            <ChangeText pct={winner.returnPct} />
+          </span>
+        )}
+        <span className="num text-fg-muted">
+          {formatPriceUsd(winner.leg.startTwapUsd)} → {formatPriceUsd(winner.leg.endTwapUsd)}
+        </span>
+        <SourceBadge src={winner.leg.endPriceSource ?? winner.leg.startPriceSource} />
+      </div>
+    </div>
+  );
+}
+
 function PastRace({ pm, rs, view }: { pm: PmAmmState; rs: PmRaceState; view: RaceItemView }) {
   const { race } = view;
-  const winner =
-    view.winnerIndex === null ? null : (view.legs.find((l) => l.leg.legIndex === view.winnerIndex) ?? null);
+  const winner = winnerOf(view);
   const standings = [...view.legs].sort((a, b) => (b.returnPct ?? -Infinity) - (a.returnPct ?? -Infinity));
   return (
-    <li className="card px-4 py-3">
+    <li className="card hx-enter px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
         <StatusPill status={view.displayStatus} />
         <span className="num text-[13px] text-fg-muted">
@@ -789,22 +874,8 @@ function PastRace({ pm, rs, view }: { pm: PmAmmState; rs: PmRaceState; view: Rac
         </span>
       </div>
       {winner ? (
-        <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-          <div className="min-w-0">
-            <p className="text-[14px]">
-              <Trophy size={13} aria-hidden className="mr-1 inline text-yes" />
-              Winner <span className="font-semibold text-fg">{winner.leg.ticker}</span>{" "}
-              <span className="text-fg-muted">{winner.leg.name}</span>
-            </p>
-            <MintLine mint={winner.leg.mint} />
-          </div>
-          <div className="text-[13px]">
-            <ChangeText pct={winner.returnPct} />
-            <p className="num text-fg-muted">
-              {formatPriceUsd(winner.leg.startTwapUsd)} → {formatPriceUsd(winner.leg.endTwapUsd)}
-            </p>
-            <SourceBadge src={winner.leg.endPriceSource ?? winner.leg.startPriceSource} />
-          </div>
+        <div className="mt-2">
+          <WinnerBlock winner={winner} />
         </div>
       ) : (
         <p className="mt-2 text-[13px] text-fg-muted">
@@ -843,29 +914,78 @@ function PastRace({ pm, rs, view }: { pm: PmAmmState; rs: PmRaceState; view: Rac
   );
 }
 
-// ---------------------------------------------------------------- empty state
+// ---------------------------------------------------------------- standby
 
-function EmptyState({ onSwitchToSol, paused }: { onSwitchToSol: () => void; paused: boolean }) {
+/**
+ * Shown while no race is open: when the feed was last updated, the last real
+ * winner (only when the history has one; nothing is invented) and two ways in.
+ */
+function StandbyCard({
+  onSwitchToSol,
+  paused,
+  updated,
+  latest,
+}: {
+  onSwitchToSol: () => void;
+  paused: boolean;
+  updated: string;
+  latest: RaceItemView | null;
+}) {
+  const winner = latest ? winnerOf(latest) : null;
   return (
-    <div className="card px-4 py-5 sm:px-5">
-      <h2 className="text-[19px] font-semibold">
-        {paused ? "The race is paused right now" : "No race is open right now"}
-      </h2>
-      <p className="mt-2 max-w-[68ch] text-[14px] leading-relaxed text-fg-muted">
-        {paused
-          ? "Hydra has turned the hourly race off for now. Nothing is invented while it's off; this page shows real races only."
-          : "A new race opens every hour. When one is live it shows up here with its five tokens, live odds and a countdown. Nothing is shown until a real race exists."}
-      </p>
-      <div className="mt-3">
-        <RulesStrip race={null} />
+    <div className="card-arena hx-enter px-4 py-5 sm:px-6" style={{ "--stagger": "80ms" } as CSSProperties}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold tracking-[0.12em] ${
+            paused ? "border-warn/40 bg-warn/10 text-warn" : "border-accent/45 bg-accent/12 text-accent-hi"
+          }`}
+        >
+          {!paused && <span aria-hidden className="hx-beacon h-1.5 w-1.5 rounded-full bg-current" />}
+          {paused ? "RACE PAUSED" : "NEW RACE EVERY HOUR"}
+        </span>
+        <span className="num text-[12px] text-fg-faint">{updated}</span>
       </div>
-      <button
-        type="button"
-        onClick={onSwitchToSol}
-        className="mt-4 inline-flex min-h-10 items-center rounded-[10px] bg-accent px-4 text-[14px] font-semibold text-ground"
-      >
-        Try the SOL Price Agent &amp; Sandbox
-      </button>
+      <p className="mt-2.5 max-w-[68ch] text-[14px] leading-relaxed text-fg-muted">
+        {paused
+          ? "Hydra has turned the hourly race off for now. This page only ever shows real races."
+          : "No race is open this minute. When the next one opens, its five tokens, live odds and countdown show up here."}
+      </p>
+
+      {latest && winner && (
+        <div className="mt-4 rounded-[14px] border border-yes/30 bg-[linear-gradient(135deg,rgba(0,255,157,0.08),rgba(6,8,16,0.6)_60%)] px-4 py-3.5 shadow-[0_0_28px_-10px_rgba(0,255,157,0.45)]">
+          <p className="font-mono text-[11px] font-semibold tracking-[0.16em] text-yes">
+            LAST RACE WINNER
+            {latest.endSecs !== null && (
+              <span className="ml-2 font-normal tracking-normal text-fg-faint">
+                ended {utcTime(latest.endSecs)} · {new Date(latest.endSecs * 1000).toISOString().slice(0, 10)}
+              </span>
+            )}
+          </p>
+          <div className="mt-2">
+            <WinnerBlock winner={winner} featured />
+          </div>
+          <div className="mt-2 text-[12.5px]">
+            <TxLink sig={latest.race.resolveSignature}>Settlement tx</TxLink>
+          </div>
+        </div>
+      )}
+
+      <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+        <button
+          type="button"
+          onClick={onSwitchToSol}
+          className="btn-electric hx-shimmer-cta hx-press inline-flex min-h-12 items-center justify-center rounded-[10px] px-5 text-[15px]"
+        >
+          Play Live SOL Sandbox (Free $1,000) →
+        </button>
+        <a
+          href={DEMO_URL}
+          className="hx-press inline-flex min-h-12 items-center justify-center rounded-[10px] border border-line-strong bg-raised/60 px-5 text-[14.5px] font-semibold text-fg hover:border-accent/50"
+        >
+          Watch 44s Hydra Demo ▶
+        </a>
+      </div>
+      <RulesDetails race={null} className="mt-4" />
     </div>
   );
 }
@@ -875,28 +995,68 @@ function EmptyState({ onSwitchToSol, paused }: { onSwitchToSol: () => void; paus
 export function RaceView({ pm, onSwitchToSol }: { pm: PmAmmState; onSwitchToSol: () => void }) {
   const rs = usePmRace(pm);
   const { data, current } = rs;
+  const updated = formatUpdatedAgo(data?.asOf, rs.now);
+  const feedLabel =
+    rs.source === "api" ? "Hydra race API" : rs.source === "static" ? "Published race log" : "Race feed: --";
   return (
-    <section aria-labelledby="race-title" className="mx-auto max-w-6xl px-4 pb-10 pt-5">
-      <ul className="flex flex-wrap gap-1.5" aria-label="Race basics">
-        <li className="rounded-full border border-accent/40 bg-accent/10 px-2.5 py-1 text-[11px] font-semibold tracking-[0.12em] text-accent-hi">
-          SOLANA DEVNET · TEST mUSDC
-        </li>
-        <li className="rounded-full border border-line-strong px-2.5 py-1 text-[11px] font-semibold tracking-[0.12em] text-fg-muted">
-          HYDRA NEVER TRADES THIS RACE
-        </li>
-      </ul>
-      <h1 id="race-title" className="mt-3 text-[26px] leading-[1.15] font-semibold sm:text-[32px]">
-        Which Hydra scout pick gains the most this hour?
-      </h1>
-      <p className="mt-2 max-w-[72ch] text-[14px] leading-relaxed text-fg-muted">
-        Every hour five liquid Hydra scout picks start at even odds; bet free test mUSDC on the one you think gains the
-        most, and the race settles on-chain from 5-minute CoinGecko Onchain TWAPs.
-      </p>
-      <p className="mt-1 text-[12px] text-fg-faint">
-        <span className="num">{formatUpdatedAgo(data?.asOf, rs.now)}</span>
-        {" · "}
-        {rs.source === "api" ? "Hydra race API" : rs.source === "static" ? "Published race log" : "Race feed: --"}
-      </p>
+    <section aria-labelledby="race-title" className="mx-auto max-w-6xl px-4 pb-10 pt-4">
+      <div className="card-arena hx-hero-stage">
+        <picture>
+          <source media="(min-width: 768px)" srcSet="./brand/hero/d-1920.webp" />
+          <img
+            src="./brand/hero/m-1080.webp"
+            alt=""
+            aria-hidden
+            decoding="async"
+            fetchPriority="high"
+            width={1080}
+            height={1920}
+            className="pointer-events-none absolute inset-x-0 top-0 h-[240px] w-full object-cover object-[50%_30%] md:inset-y-0 md:h-full md:object-[72%_28%]"
+          />
+        </picture>
+        <div aria-hidden className="hx-aurora-a" />
+        <div aria-hidden className="hx-aurora-b" />
+        <div aria-hidden className="hx-scan-grid" />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(6,8,16,0)_0px,rgba(6,8,16,0.25)_110px,rgba(6,8,16,0.85)_190px,#060810_240px)] md:bg-[linear-gradient(90deg,#060810_0%,rgba(6,8,16,0.92)_46%,rgba(6,8,16,0.42)_74%,rgba(6,8,16,0.12)_100%)]"
+        />
+        <div className="relative z-[2] px-5 pb-6 pt-[165px] md:max-w-[62%] md:px-9 md:py-12">
+          <ul className="hx-enter flex flex-wrap gap-1.5" aria-label="Race basics">
+            <li className="inline-flex items-center gap-1.5 rounded-full border border-accent/45 bg-ground/60 px-2.5 py-1 text-[11px] font-semibold tracking-[0.12em] text-accent-hi backdrop-blur-sm">
+              <span aria-hidden className="hx-beacon h-1.5 w-1.5 rounded-full bg-current" />
+              SOLANA DEVNET · TEST mUSDC
+            </li>
+            <li className="rounded-full border border-line-strong bg-ground/60 px-2.5 py-1 text-[11px] font-semibold tracking-[0.12em] text-fg-muted backdrop-blur-sm">
+              HYDRA NEVER TRADES THIS RACE
+            </li>
+          </ul>
+          <h1
+            id="race-title"
+            className="hx-enter mt-3 text-[30px] font-bold leading-[1.08] tracking-[-0.025em] sm:text-[40px] md:text-[46px]"
+            style={{ "--stagger": "60ms" } as CSSProperties}
+          >
+            5 AI-Scouted Solana Tokens. 1 Hour.{" "}
+            <span className="bg-gradient-to-r from-[#f6f7fa] via-[#a6d2f9] to-[#4ba1e4] bg-clip-text text-transparent">
+              Pick the Winner.
+            </span>
+          </h1>
+          <p
+            className="hx-enter mt-3 max-w-[60ch] text-[14.5px] leading-relaxed text-fg-muted sm:text-[15.5px]"
+            style={{ "--stagger": "120ms" } as CSSProperties}
+          >
+            Every hour, Hydra&apos;s 24/7 autonomous scouts surface 5 liquid Solana tokens. Bet free devnet mUSDC — no
+            wallet app needed, settled on-chain from 5-minute CoinGecko Onchain TWAPs.
+          </p>
+          {current && (
+            <p className="mt-2 text-[12px] text-fg-faint">
+              <span className="num">{updated}</span>
+              {" · "}
+              {feedLabel}
+            </p>
+          )}
+        </div>
+      </div>
 
       {rs.loadError && (
         <p
@@ -931,7 +1091,12 @@ export function RaceView({ pm, onSwitchToSol }: { pm: PmAmmState; onSwitchToSol:
             <ProofStrip view={current} />
           </>
         ) : (
-          <EmptyState onSwitchToSol={onSwitchToSol} paused={!!data && !data.enabled} />
+          <StandbyCard
+            onSwitchToSol={onSwitchToSol}
+            paused={!!data && !data.enabled}
+            updated={`${updated} · ${feedLabel}`}
+            latest={latestResolvedOf(rs.history)}
+          />
         )}
       </div>
 
