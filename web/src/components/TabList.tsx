@@ -20,8 +20,10 @@ interface TabListProps<K extends string> {
   ariaLabel: string;
   /** "underline" for view switchers, "segmented" for compact filters */
   variant?: "underline" | "segmented";
-  /** segmented only: tabs split the full width in a 2-column grid below `sm` */
+  /** segmented only: tabs split the full width in an equal-column grid below `sm` */
   fullWidthMobile?: boolean;
+  /** columns of that mobile grid (default 2) */
+  mobileCols?: 2 | 3;
   className?: string;
 }
 
@@ -37,6 +39,7 @@ export function TabList<K extends string>({
   ariaLabel,
   variant = "underline",
   fullWidthMobile = false,
+  mobileCols = 2,
   className = "",
 }: TabListProps<K>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -88,7 +91,7 @@ export function TabList<K extends string>({
       aria-label={ariaLabel}
       onKeyDown={onKey}
       className={`relative min-w-0 max-w-full gap-1 ${
-        grid ? "grid w-full grid-cols-2 sm:inline-flex sm:w-auto" : "flex overflow-x-auto"
+        grid ? `grid w-full ${mobileCols === 3 ? "grid-cols-3" : "grid-cols-2"} sm:inline-flex sm:w-auto` : "flex overflow-x-auto"
       } ${segmented ? "rounded-[10px] border border-line bg-surface p-1" : "-mx-1 px-1 py-1"} ${className}`}
     >
       {ink && (
@@ -116,7 +119,7 @@ export function TabList<K extends string>({
             className={`hx-press shrink-0 whitespace-nowrap rounded-[8px] font-medium ${
               segmented
                 ? grid
-                  ? "min-h-10 px-2 text-[13px] sm:min-h-9 sm:px-3 sm:text-[12.5px]"
+                  ? "min-h-10 min-w-0 px-1.5 text-[13px] sm:min-h-9 sm:px-3 sm:text-[12.5px]"
                   : "min-h-9 px-3 text-[12.5px]"
                 : "min-h-10 px-3 text-[13px]"
             } ${selected ? "bg-raised text-fg" : "text-fg-muted hover:text-fg"}`}

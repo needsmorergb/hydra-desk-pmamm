@@ -91,8 +91,8 @@ export interface RaceItemView {
   winnerIndex: number | null;
 }
 
-/** fetch with a hard timeout; returns parsed JSON or null. */
-async function fetchJson(url: string): Promise<unknown | null> {
+/** fetch with a hard timeout; returns parsed JSON or null. Shared by the arena leaderboard hook. */
+export async function fetchJson(url: string): Promise<unknown | null> {
   const ctrl = new AbortController();
   const t = window.setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
   try {

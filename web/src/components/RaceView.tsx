@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { CheckCircle2, Check, ChevronDown, Clock, Copy, ExternalLink, Trophy, Wallet, X } from "lucide-react";
+import { CheckCircle2, Check, ChevronDown, Clock, Copy, ExternalLink, Share2, Trophy, Wallet, X } from "lucide-react";
 import type { PmAmmState } from "../hooks/usePmAmm";
 import { safeQuote } from "../hooks/usePmAmm";
 import { usePmRace, type PmRaceState, type RaceItemView, type RaceLegView } from "../hooks/usePmRace";
@@ -15,8 +15,10 @@ import {
   raceQuestion,
   type RaceStatus,
 } from "../lib/raceTypes";
-import { DEMO_URL, DESK_URL, RACE_SHARE_URL } from "../lib/solana";
+import { DEMO_PLAY_URL, DESK_URL } from "../lib/solana";
 import { useTickFlash } from "../hooks/useTickFlash";
+import { useArena } from "../hooks/useArenaLeaderboard";
+import { SparkBurst } from "./SparkBurst";
 import { TabList, panelId, tabId } from "./TabList";
 
 const BET_CHIPS = [1, 5, 10, 25] as const;
@@ -318,6 +320,7 @@ function BetDrawer({
     view.tradable && lv.market !== null && !lv.resolvedOnChain && lv.market.acct.endTs.toNumber() > Math.floor(rs.now);
   const needsFunds = pm.balancesLoaded && !pm.isFunded;
   const ticker = lv.leg.ticker || "this token";
+  const arenaCtx = useArena();
 
   const onBet = async () => {
     // snapshot what the visitor saw at click time; the quote moves after refresh()
@@ -338,7 +341,13 @@ function BetDrawer({
       amountRaw,
       autoFund: needsFunds,
     });
-    if (res.ok) onConfirmed({ ...snap, sig: res.sig });
+    if (res.ok) {
+      onConfirmed({ ...snap, sig: res.sig });
+      // best-effort arena record: never awaited, never blocks or fails the bet UX
+      arenaCtx?.arena
+        .submitBetRecord({ signature: res.sig, wallet: pm.burnerAddress, groupPda: snap.groupPda, marketPda: pda, side })
+        .catch(() => undefined);
+    }
   };
 
   if (!legOpen) {
@@ -444,15 +453,7 @@ function RaceReceipt({ r, onDismiss }: { r: RaceBetReceipt; onDismiss: () => voi
   const side = r.side.toUpperCase();
   const ticker = r.ticker || "this token";
   const txUrl = solscanTx(r.sig);
-  const tweet = [
-    `I picked ${ticker} (${side}) in this hour's HYDRA 5-Token Scout Race on Solana devnet.`,
-    r.mint ? `Mint: ${r.mint}` : null,
-    `Tx: ${txUrl}`,
-    `Pick yours: ${RACE_SHARE_URL}`,
-  ]
-    .filter(Boolean)
-    .join("\n");
-  const shareHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweet)}`;
+  const arenaCtx = useArena();
   const action =
     "inline-flex min-h-11 items-center rounded-[8px] border border-line bg-well px-3 text-[13px] font-medium text-fg hover:border-line-strong sm:min-h-10";
   return (
@@ -462,6 +463,7 @@ function RaceReceipt({ r, onDismiss }: { r: RaceBetReceipt; onDismiss: () => voi
       className="card hx-receipt relative mt-3 min-w-0 overflow-hidden px-4 py-3.5"
     >
       <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-accent" />
+      <SparkBurst key={r.sig} />
       <div className="flex items-start gap-3">
         <CheckCircle2 size={20} aria-hidden className="hx-receipt-check mt-0.5 shrink-0 text-yes" />
         <div className="min-w-0 flex-1">
@@ -486,9 +488,19 @@ function RaceReceipt({ r, onDismiss }: { r: RaceBetReceipt; onDismiss: () => voi
             <a href={txUrl} target="_blank" rel="noopener noreferrer" className={action}>
               View on Solscan ↗
             </a>
-            <a href={shareHref} target="_blank" rel="noopener noreferrer" className={action}>
-              Share my pick on X ↗
-            </a>
+            {arenaCtx && (
+              <button
+                type="button"
+                onClick={() =>
+                  arenaCtx.openFlexCard(
+                    arenaCtx.arena.pickCardSpec({ ticker: r.ticker, name: r.name, mint: r.mint, side: r.side, usd: r.usd }),
+                  )
+                }
+                className={`${action} hx-press gap-1.5 border-[#f5c542]/50 text-[#f5c542]`}
+              >
+                <Share2 size={14} aria-hidden /> Share Pick Flex Card
+              </button>
+            )}
             <a href={DESK_URL} className={`${action} border-accent/40 text-accent-hi`}>
               Explore HYDRA Desk →
             </a>
@@ -1002,7 +1014,7 @@ function StandbyCard({
           Play Live SOL Sandbox (Free $1,000) →
         </button>
         <a
-          href={DEMO_URL}
+          href={DEMO_PLAY_URL}
           className="hx-press inline-flex min-h-12 items-center justify-center rounded-[10px] border border-line-strong bg-raised/60 px-5 text-[14.5px] font-semibold text-fg hover:border-accent/50"
         >
           Watch 44s Hydra Demo ▶
