@@ -48,11 +48,11 @@ export function TradeReceipt({ receipt: r, question, onDismiss }: TradeReceiptPr
     <section
       role="status"
       aria-label="Trade confirmed"
-      className="card relative min-w-0 animate-fade-in overflow-hidden px-4 py-3.5 sm:px-5"
+      className="card hx-receipt relative min-w-0 overflow-hidden px-4 py-3.5 sm:px-5"
     >
-      <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-accent" />
+      <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-yes" />
       <div className="flex items-start gap-3">
-        <CheckCircle2 size={20} aria-hidden className="mt-0.5 shrink-0 text-accent" />
+        <CheckCircle2 size={20} aria-hidden className="hx-receipt-check mt-0.5 shrink-0 text-yes" />
         <div className="min-w-0 flex-1">
           <p className="text-[14.5px] font-semibold text-fg">
             Confirmed on Solana Devnet: <span className="num font-medium">{action}</span>

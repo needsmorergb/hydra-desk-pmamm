@@ -4,10 +4,11 @@ import type { PmAmmState } from "../hooks/usePmAmm";
 import { DESK_URL, GENESIS_URL, GITHUB_URL, HYDRA_SITE_URL } from "../lib/solana";
 import { fmtUsd, fmtUsdc } from "../lib/format";
 import { BrandMark } from "./BrandMark";
+import { useTickFlash } from "../hooks/useTickFlash";
 import { WalletPopover } from "./WalletPopover";
 
 const STATUS_STYLE = {
-  live: { dot: "bg-accent", text: "LIVE" },
+  live: { dot: "bg-yes text-yes hx-beacon", text: "LIVE" },
   syncing: { dot: "bg-accent-hi animate-pulse-soft", text: "SYNCING" },
   error: { dot: "bg-warn", text: "ERROR" },
 } as const;
@@ -23,7 +24,19 @@ export function Navbar({ pm }: { pm: PmAmmState }) {
         ? "Loading markets from Solana devnet…"
         : "Synced with Solana devnet";
 
-  const walletLabel = !pm.balancesLoaded ? "Wallet" : pm.isFunded ? `$${fmtUsdc(pm.balances.usdc, 0)}` : "Get $1,000";
+  // round to the displayed precision so sub-cent jitter never flashes
+  const spotFlash = useTickFlash(pm.spot == null ? null : Math.round(pm.spot * 100) / 100);
+  const unfunded = pm.balancesLoaded && !pm.isFunded;
+  const walletLabel = !pm.balancesLoaded ? (
+    "Wallet"
+  ) : pm.isFunded ? (
+    `$${fmtUsdc(pm.balances.usdc, 0)}`
+  ) : (
+    <>
+      <span className="min-[390px]:hidden">$1k Free</span>
+      <span className="hidden min-[390px]:inline">Free $1,000</span>
+    </>
+  );
 
   return (
     <header className="sticky top-0 z-40 h-14 border-b border-line bg-ground/75 backdrop-blur-md">
@@ -34,7 +47,9 @@ export function Navbar({ pm }: { pm: PmAmmState }) {
             className="flex min-h-10 items-center gap-2 rounded-md"
             aria-label="HYDRA home, hydraswarm.si"
           >
-            <BrandMark size={26} alt="" />
+            <span className="hx-crest-glint drop-shadow-[0_0_10px_rgba(75,161,228,0.5)]">
+              <BrandMark size={26} alt="" />
+            </span>
             <span className="font-mono text-[15px] font-semibold tracking-[0.24em] text-fg">HYDRA</span>
           </a>
           <a
@@ -47,7 +62,7 @@ export function Navbar({ pm }: { pm: PmAmmState }) {
         </div>
 
         <span
-          className="num hidden items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[12px] text-fg-muted md:inline-flex"
+          className={`num hidden items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[12px] text-fg-muted md:inline-flex ${spotFlash}`}
           title="Live SOL/USD from Jupiter Price API"
         >
           <span className="font-sans text-fg-faint">SOL</span>
@@ -59,7 +74,10 @@ export function Navbar({ pm }: { pm: PmAmmState }) {
           title={statusTitle}
           role="status"
         >
-          <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} aria-hidden />
+          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${st.dot}`} aria-hidden />
+          <span className="sm:hidden" aria-hidden>
+            DEVNET
+          </span>
           <span className="hidden sm:inline">DEVNET · {st.text}</span>
           <span className="sr-only sm:hidden">Devnet {st.text.toLowerCase()}</span>
         </span>
@@ -95,8 +113,12 @@ export function Navbar({ pm }: { pm: PmAmmState }) {
               onClick={() => setOpen((o) => !o)}
               aria-expanded={open}
               aria-haspopup="dialog"
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[12.5px] font-medium transition-colors ${
-                open ? "border-accent/60 bg-accent/10 text-fg" : "border-line-strong text-fg-muted hover:border-accent/50 hover:text-fg"
+              className={`hx-press inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[12.5px] font-medium ${
+                open
+                  ? "border-accent/60 bg-accent/10 text-fg"
+                  : unfunded
+                    ? "border-accent/55 bg-accent/15 text-accent-hi shadow-[0_0_18px_-4px_rgba(75,161,228,0.7)] hover:text-fg"
+                    : "border-line-strong text-fg-muted hover:border-accent/50 hover:text-fg"
               }`}
             >
               <Wallet size={14} aria-hidden className="text-accent-hi" />

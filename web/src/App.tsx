@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
 import { ExternalLink, X } from "lucide-react";
 import { usePmAmm } from "./hooks/usePmAmm";
 import type { ToastItem } from "./lib/types";
@@ -10,6 +10,7 @@ import { TradingWorkspace } from "./components/TradingWorkspace";
 import { LowerWorkbench } from "./components/LowerWorkbench";
 import { RaceView } from "./components/RaceView";
 import { TabList, panelId, tabId } from "./components/TabList";
+import { HydraTeaser } from "./components/HydraTeaser";
 
 const TOAST_TONE: Record<ToastItem["kind"], string> = {
   ok: "border-l-accent",
@@ -61,9 +62,25 @@ function Toasts({ items, onDismiss }: { items: ToastItem[]; onDismiss: (id: numb
 
 type Mode = "race" | "sol";
 
-const MODE_TABS: { key: Mode; label: string }[] = [
-  { key: "race", label: "Hourly 5-Token Scout Race" },
-  { key: "sol", label: "SOL Price Agent & Sandbox" },
+const MODE_TABS: { key: Mode; label: ReactNode }[] = [
+  {
+    key: "race",
+    label: (
+      <>
+        <span className="sm:hidden">5-Token Race</span>
+        <span className="hidden sm:inline">Hourly 5-Token Scout Race</span>
+      </>
+    ),
+  },
+  {
+    key: "sol",
+    label: (
+      <>
+        <span className="sm:hidden">SOL Sandbox</span>
+        <span className="hidden sm:inline">SOL Price Agent &amp; Sandbox</span>
+      </>
+    ),
+  },
 ];
 
 /** `#race` / `#sol` pick the view; any other hash (e.g. the skip link's #main-content) is ignored. */
@@ -84,6 +101,14 @@ export function App() {
     window.history.replaceState(null, "", `${pathname}${search}#${m}`);
   }, []);
 
+  // pause every hx-* loop while the tab is hidden
+  useEffect(() => {
+    const sync = () => document.documentElement.classList.toggle("hx-paused", document.hidden);
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, []);
+
   useEffect(() => {
     const onHash = () => {
       const m = modeFromHash();
@@ -101,7 +126,7 @@ export function App() {
       <Navbar pm={pm} />
       <main id="main-content" tabIndex={-1} className="outline-none">
         <div className="mx-auto max-w-6xl px-4 pt-4">
-          <TabList tabs={MODE_TABS} value={mode} onChange={setMode} idBase={modeBase} ariaLabel="Choose a market" variant="segmented" />
+          <TabList tabs={MODE_TABS} value={mode} onChange={setMode} idBase={modeBase} ariaLabel="Choose a market" variant="segmented" fullWidthMobile />
         </div>
         <div role="tabpanel" id={panelId(modeBase, mode)} aria-labelledby={tabId(modeBase, mode)}>
           {mode === "race" ? (
@@ -114,6 +139,7 @@ export function App() {
             </>
           )}
         </div>
+        <HydraTeaser />
       </main>
       <Footer />
       <Toasts items={pm.toasts} onDismiss={pm.dismissToast} />

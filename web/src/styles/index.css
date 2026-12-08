@@ -39,17 +39,17 @@
 
 /*
  * HYDRA / pm-AMM obsidian design tokens.
- * Ground #020205, surfaces #06070c / #0a0b11 / #10111a, hairline borders.
+ * Ground #030409, surfaces #0a0c14 / #060810 / #11141f, blue-tinted hairlines.
  * Accent blue is the brand; green/red are reserved for YES/NO data only.
  */
 @theme {
-  --color-ground: #020205;
-  --color-surface: #06070c;
-  --color-well: #0a0b11;
-  --color-raised: #10111a;
+  --color-ground: #030409;
+  --color-surface: #0a0c14;
+  --color-well: #060810;
+  --color-raised: #11141f;
 
-  --color-line: rgba(255, 255, 255, 0.08);
-  --color-line-strong: rgba(255, 255, 255, 0.15);
+  --color-line: rgba(150, 170, 255, 0.11);
+  --color-line-strong: rgba(150, 170, 255, 0.22);
 
   --color-fg: #f6f7fa;
   --color-fg-muted: rgba(246, 247, 250, 0.78);
@@ -57,8 +57,8 @@
 
   --color-accent: #4ba1e4;
   --color-accent-hi: #a6d2f9;
-  --color-yes: #00e68a;
-  --color-no: #ff4270;
+  --color-yes: #00ff9d;
+  --color-no: #ff3b6b;
   --color-warn: #ffaa00;
 
   --font-sans: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -110,13 +110,19 @@
     margin: 0;
     min-height: 100vh;
     background-color: var(--color-ground);
-    /* one static atmospheric glow at the top of the viewport, nothing else */
-    background-image: radial-gradient(
-      ellipse 80% 420px at 50% -120px,
-      rgba(75, 161, 228, 0.12),
-      transparent 72%
-    );
-    background-repeat: no-repeat;
+    /* electric-blue aurora at the top + a 64px hairline grid that fades out */
+    background-image:
+      radial-gradient(ellipse 90% 520px at 50% -160px, rgba(75, 161, 228, 0.26), transparent 70%),
+      radial-gradient(ellipse 50% 360px at 85% -60px, rgba(120, 90, 255, 0.12), transparent 70%),
+      linear-gradient(rgba(150, 170, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(150, 170, 255, 0.045) 1px, transparent 1px);
+    background-size:
+      100% 100%,
+      100% 100%,
+      64px 64px,
+      64px 64px;
+    background-repeat: no-repeat, no-repeat, repeat, repeat;
+    background-position: 0 0, 0 0, center top, center top;
     color: var(--color-fg);
     font-family: var(--font-sans);
     font-size: 15px;
@@ -232,6 +238,410 @@
   }
 }
 
+@layer components {
+  /* arena card: rim glow + one specular beam across the top edge */
+  .card-arena {
+    position: relative;
+    background:
+      radial-gradient(120% 80% at 0% 0%, rgba(75, 161, 228, 0.1), transparent 55%),
+      var(--color-surface);
+    border: 1px solid rgba(110, 170, 255, 0.24);
+    border-radius: 18px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 0 0 1px rgba(75, 161, 228, 0.06),
+      0 0 32px -6px rgba(75, 161, 228, 0.35),
+      0 18px 48px -12px rgba(0, 0, 0, 0.7);
+  }
+  .card-arena::before {
+    content: "";
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    top: -1px;
+    height: 1px;
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(166, 210, 249, 0.9) 35%,
+      #ffffff 50%,
+      rgba(166, 210, 249, 0.9) 65%,
+      transparent
+    );
+    opacity: 0.75;
+  }
+
+  /* electric CTA: brand blue gradient, dark bold text, glow + inner edge */
+  .btn-electric {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: linear-gradient(180deg, #67baf5 0%, #4ba1e4 100%);
+    color: #020205;
+    font-weight: 700;
+    border: 1px solid rgba(166, 210, 249, 0.7);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      inset 0 -1px 0 rgba(0, 30, 70, 0.35),
+      0 0 0 1px rgba(75, 161, 228, 0.25),
+      0 6px 24px -4px rgba(75, 161, 228, 0.65);
+  }
+  .btn-electric:hover {
+    background: linear-gradient(180deg, #7cc6f8 0%, #58ace9 100%);
+  }
+  .btn-electric:disabled {
+    opacity: 0.55;
+    box-shadow: none;
+  }
+}
+
+/*
+ * hx-* motion utilities. Every loop animates transform/opacity only, so the
+ * compositor runs them at 60fps without layout or paint. html.hx-paused (set
+ * while the tab is hidden) pauses all loops.
+ */
+@keyframes hx-aurora-a {
+  0%,
+  100% {
+    transform: translate3d(-6%, -4%, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(6%, 3%, 0) scale(1.12);
+    opacity: 0.85;
+  }
+}
+@keyframes hx-aurora-b {
+  0%,
+  100% {
+    transform: translate3d(5%, 2%, 0) scale(1.05);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(-5%, -3%, 0) scale(0.95);
+    opacity: 0.75;
+  }
+}
+@keyframes hx-scan {
+  0% {
+    transform: translate3d(0, -100%, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 100%, 0);
+    opacity: 0;
+  }
+}
+@keyframes hx-sweep {
+  0% {
+    transform: translate3d(-160%, 0, 0) skewX(-20deg);
+  }
+  45%,
+  100% {
+    transform: translate3d(260%, 0, 0) skewX(-20deg);
+  }
+}
+@keyframes hx-sonar {
+  0% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  80%,
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+@keyframes hx-flash {
+  0% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hx-urgent {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes hx-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes hx-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@layer utilities {
+  /* hero stage: everything animated inside is clipped and isolated */
+  .hx-hero-stage {
+    position: relative;
+    contain: layout paint;
+    overflow: clip;
+    isolation: isolate;
+  }
+  .hx-aurora-a,
+  .hx-aurora-b {
+    position: absolute;
+    pointer-events: none;
+    border-radius: 9999px;
+    will-change: transform, opacity;
+  }
+  .hx-aurora-a {
+    width: 70%;
+    height: 80%;
+    left: -15%;
+    top: -30%;
+    background: radial-gradient(closest-side, rgba(75, 161, 228, 0.45), transparent);
+    animation: hx-aurora-a 14s ease-in-out infinite;
+  }
+  .hx-aurora-b {
+    width: 60%;
+    height: 70%;
+    right: -10%;
+    bottom: -35%;
+    background: radial-gradient(closest-side, rgba(110, 80, 255, 0.32), transparent);
+    animation: hx-aurora-b 18s ease-in-out infinite;
+  }
+  .hx-scan-grid {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(150, 190, 255, 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(150, 190, 255, 0.07) 1px, transparent 1px);
+    background-size: 32px 32px;
+    mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
+  }
+  .hx-scan-grid::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 100%;
+    background: linear-gradient(180deg, transparent 0%, rgba(103, 186, 245, 0.16) 48%, rgba(166, 210, 249, 0.3) 50%, transparent 52%);
+    animation: hx-scan 6s linear infinite;
+    will-change: transform, opacity;
+  }
+
+  /* periodic light sweep across a CTA */
+  .hx-shimmer-cta {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .hx-shimmer-cta::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 40%;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+    transform: translate3d(-160%, 0, 0) skewX(-20deg);
+    animation: hx-sweep 4.5s ease-in-out infinite;
+  }
+  .hx-crest-glint {
+    position: relative;
+    display: inline-flex;
+    overflow: hidden;
+    border-radius: 9999px;
+  }
+  .hx-crest-glint::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(166, 210, 249, 0.55), transparent);
+    transform: translate3d(-160%, 0, 0) skewX(-20deg);
+    animation: hx-sweep 5.4s ease-in-out 1.2s infinite;
+  }
+
+  /* live beacon: a sonar ring scaling out of a status dot */
+  .hx-beacon {
+    position: relative;
+  }
+  .hx-beacon::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: currentColor;
+    pointer-events: none;
+    animation: hx-sonar 2.2s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
+  }
+
+  /* tick flash: an overlay that fades out; the text colour never changes */
+  .hx-tick-up,
+  .hx-tick-down {
+    position: relative;
+  }
+  .hx-tick-up::after,
+  .hx-tick-down::after {
+    content: "";
+    position: absolute;
+    inset: -2px -4px;
+    border-radius: 6px;
+    pointer-events: none;
+    opacity: 0;
+    animation: hx-flash 650ms ease-out;
+  }
+  .hx-tick-up::after {
+    background: rgba(0, 255, 157, 0.22);
+    box-shadow: 0 0 12px rgba(0, 255, 157, 0.35);
+  }
+  .hx-tick-down::after {
+    background: rgba(255, 59, 107, 0.22);
+    box-shadow: 0 0 12px rgba(255, 59, 107, 0.35);
+  }
+
+  .hx-countdown-urgent {
+    color: var(--color-warn);
+    text-shadow: 0 0 14px rgba(255, 170, 0, 0.45);
+    animation: hx-urgent 1s ease-in-out infinite;
+  }
+
+  /* staggered entrance; set --stagger per item */
+  .hx-enter {
+    animation: hx-enter 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: var(--stagger, 0ms);
+  }
+
+  /* odds bars grow with scaleX, never width */
+  .hx-odds-fill {
+    transform-origin: left center;
+    transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .hx-prob-bar > * {
+    transform-origin: left center;
+    transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .hx-fair-tick {
+    transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* press feedback for every tappable */
+  .hx-press {
+    transition:
+      transform 120ms ease-out,
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease,
+      box-shadow 160ms ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hx-press:active:not(:disabled) {
+    transform: scale(0.975);
+  }
+  .hx-chip {
+    position: relative;
+  }
+  .hx-chip::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: 0 0 18px rgba(75, 161, 228, 0.55);
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
+  .hx-chip[aria-pressed="true"]::after,
+  .hx-chip:hover::after {
+    opacity: 1;
+  }
+
+  /* sliding tab ink, positioned by TabList with translateX + scaleX */
+  .hx-tab-ink {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 1px;
+    height: 2px;
+    transform-origin: left center;
+    background: linear-gradient(90deg, #67baf5, #a6d2f9);
+    box-shadow: 0 0 10px rgba(75, 161, 228, 0.8);
+    pointer-events: none;
+    transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* drawer: animates grid rows 0fr -> 1fr and stays mounted */
+  .hx-drawer {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      grid-template-rows 280ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 200ms ease,
+      visibility 0s linear 280ms;
+  }
+  .hx-drawer[data-open="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    transition:
+      grid-template-rows 280ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 200ms ease,
+      visibility 0s;
+  }
+  .hx-drawer-inner {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .hx-receipt {
+    animation: hx-enter 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 0 28px -8px rgba(0, 255, 157, 0.45);
+  }
+  .hx-receipt-check {
+    animation: hx-pop 520ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+  }
+}
+
+/* tab hidden: pause every loop (App toggles the class on visibilitychange) */
+html.hx-paused *,
+html.hx-paused *::before,
+html.hx-paused *::after {
+  animation-play-state: paused !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -242,5 +652,25 @@
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+  }
+  /* decorative loops are removed outright, not frozen mid-frame */
+  .hx-shimmer-cta::after,
+  .hx-crest-glint::after,
+  .hx-scan-grid::after,
+  .hx-beacon::after,
+  .hx-tick-up::after,
+  .hx-tick-down::after {
+    display: none !important;
+  }
+  .hx-aurora-a,
+  .hx-aurora-b {
+    animation: none !important;
+  }
+  .hx-countdown-urgent {
+    animation: none !important;
+  }
+  .hx-enter {
+    --stagger: 0ms;
+    animation-delay: 0ms !important;
   }
 }

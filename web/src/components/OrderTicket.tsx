@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import { useTickFlash } from "../hooks/useTickFlash";
 import { AlertTriangle, CheckCircle2, Info, Loader2 } from "lucide-react";
 import type { Quote } from "../../../shared/pmamm";
 import { MIN_SOL_FOR_TX, MIN_TRADE_RAW, type PmAmmState } from "../hooks/usePmAmm";
@@ -42,7 +43,7 @@ export interface OrderTicketProps {
 
 type Note = { tone: "error" | "hint" | "warn"; text: ReactNode };
 
-const tap = "min-h-10 rounded-[8px] transition-colors";
+const tap = "hx-press min-h-10 rounded-[8px]";
 
 export function OrderTicket({ pm, market, view, ticket, onChange, quote }: OrderTicketProps) {
   const { state } = view;
@@ -214,7 +215,7 @@ function TradePanel({ pm, market, view, ticket, onChange, quote }: OrderTicketPr
             >
               <span className="flex items-baseline justify-between gap-2">
                 <span className={`text-[14px] font-semibold ${s === "yes" ? "text-yes" : "text-no"}`}>{s.toUpperCase()}</span>
-                <span className="num text-[15px] text-fg">{(price * 100).toFixed(0)}¢</span>
+                <SideCents price={price} />
               </span>
               <span className="mt-0.5 block text-[11.5px] leading-snug text-fg-faint">
                 {view.strike !== null
@@ -354,9 +355,9 @@ function TradePanel({ pm, market, view, ticket, onChange, quote }: OrderTicketPr
         onClick={submit}
         disabled={disabled}
         aria-busy={busy}
-        className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] px-4 text-[15px] font-semibold transition-opacity ${ctaTone} ${
+        className={`hx-press flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] px-4 text-[15px] font-semibold ${ctaTone} ${
           disabled ? "cursor-not-allowed opacity-50" : "hover:opacity-90"
-        }`}
+        } ${needsFund && !disabled ? "hx-shimmer-cta shadow-[0_6px_24px_-6px_rgba(75,161,228,0.7)]" : ""}`}
       >
         {busy && <Loader2 size={17} aria-hidden className="animate-spin" />}
         <span>{busy ? busyLabel : ctaLabel}</span>
@@ -434,6 +435,13 @@ function SettledPanel({ pm, market }: { pm: PmAmmState; market: LoadedMarket }) 
   );
 }
 
+/** Side price in whole cents; flashes green/red when the shown cent moves. */
+function SideCents({ price }: { price: number }) {
+  const cents = Math.round(price * 100);
+  const flash = useTickFlash(cents);
+  return <span className={`num text-[15px] text-fg ${flash}`}>{cents.toFixed(0)}¢</span>;
+}
+
 function Chip({
   active,
   disabled,
@@ -451,7 +459,7 @@ function Chip({
       aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
-      className={`num min-h-10 rounded-[8px] border text-[13px] transition-colors ${
+      className={`hx-press hx-chip num min-h-10 rounded-[8px] border text-[13px] ${
         active ? "border-accent bg-raised text-fg" : "border-line bg-well text-fg-muted hover:border-line-strong hover:text-fg"
       } ${disabled ? "cursor-not-allowed opacity-45" : ""}`}
     >

@@ -159,7 +159,7 @@ export function TradingWorkspace({ pm }: { pm: PmAmmState }) {
                       type="button"
                       aria-current={active ? "true" : undefined}
                       onClick={() => setPicked(p.key)}
-                      className={`flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-[13px] whitespace-nowrap transition-colors ${
+                      className={`hx-press flex min-h-10 items-center gap-2 rounded-full border px-3.5 text-[13px] whitespace-nowrap ${
                         active ? "border-accent bg-raised text-fg" : "border-line bg-surface text-fg-muted hover:border-line-strong hover:text-fg"
                       }`}
                     >
@@ -254,7 +254,8 @@ function buildPills(pm: PmAmmState, all: Map<string, LoadedMarket>, selKey: stri
 
 function toPill(m: LoadedMarket, now: number): Pill {
   const origin = ORIGIN_LABEL[m.origin];
-  const dot = m.origin === "agent" ? "bg-accent" : m.origin === "sandbox" ? "bg-yes" : "bg-fg-faint";
+  const base = m.origin === "agent" ? "bg-accent text-accent" : m.origin === "sandbox" ? "bg-yes text-yes" : "bg-fg-faint";
+  const dot = m.origin !== "external" && !m.acct.resolved ? `${base} hx-beacon` : base;
   const strike = m.origin === "external" && !m.rec ? null : (m.rec?.strike ?? null);
   const name = strike !== null ? `$${strike.toFixed(2)}` : marketName(m);
   const shortName = name.length > 22 ? `${name.slice(0, 21)}…` : name;
@@ -285,7 +286,7 @@ function MarketHeader({ market, view }: { market: LoadedMarket; view: MarketView
         <span className="rounded-full border border-line bg-well px-2.5 py-1 font-medium text-fg-muted">
           {ORIGIN_LABEL[market.origin]}
         </span>
-        <span className={`num ${finalMinute ? "text-warn" : "text-fg-muted"}`}>
+        <span className={`num ${finalMinute ? "hx-countdown-urgent font-semibold" : "text-fg-muted"}`}>
           {state.resolved
             ? "Settled"
             : state.expired
