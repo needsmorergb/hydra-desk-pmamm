@@ -920,14 +920,35 @@ function PastRace({ pm, rs, view }: { pm: PmAmmState; rs: PmRaceState; view: Rac
  * Shown while no race is open: when the feed was last updated, the last real
  * winner (only when the history has one; nothing is invented) and two ways in.
  */
+/** "between": the last race ended within one interval, so the hourly cadence holds; "idle": it did not. */
+type StandbyState = "paused" | "between" | "idle";
+
+/** Newest end time across every race in the feed (any status), unix secs. */
+function lastEndOf(history: RaceItemView[]): number | null {
+  let best: number | null = null;
+  for (const v of history) if (v.endSecs !== null && (best === null || v.endSecs > best)) best = v.endSecs;
+  return best;
+}
+
+const STANDBY_BADGE: Record<StandbyState, string> = {
+  paused: "RACE PAUSED",
+  between: "NEW RACE EVERY HOUR",
+  idle: "NO RACE OPEN",
+};
+const STANDBY_COPY: Record<StandbyState, string> = {
+  paused: "Hydra has turned the hourly race off for now. This page only ever shows real races.",
+  between: "No race is open this minute. When the next one opens, its five tokens, live odds and countdown show up here.",
+  idle: "No race is open right now. A race opens only when five scout-picked tokens pass the rules below and their start prices can be read; this page only ever shows real races.",
+};
+
 function StandbyCard({
   onSwitchToSol,
-  paused,
+  state,
   updated,
   latest,
 }: {
   onSwitchToSol: () => void;
-  paused: boolean;
+  state: StandbyState;
   updated: string;
   latest: RaceItemView | null;
 }) {
@@ -937,18 +958,20 @@ function StandbyCard({
       <div className="flex flex-wrap items-center gap-2">
         <span
           className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold tracking-[0.12em] ${
-            paused ? "border-warn/40 bg-warn/10 text-warn" : "border-accent/45 bg-accent/12 text-accent-hi"
+            state === "paused"
+              ? "border-warn/40 bg-warn/10 text-warn"
+              : state === "between"
+                ? "border-accent/45 bg-accent/12 text-accent-hi"
+                : "border-line-strong bg-raised/60 text-fg-muted"
           }`}
         >
-          {!paused && <span aria-hidden className="hx-beacon h-1.5 w-1.5 rounded-full bg-current" />}
-          {paused ? "RACE PAUSED" : "NEW RACE EVERY HOUR"}
+          {state === "between" && <span aria-hidden className="hx-beacon h-1.5 w-1.5 rounded-full bg-current" />}
+          {STANDBY_BADGE[state]}
         </span>
         <span className="num text-[12px] text-fg-faint">{updated}</span>
       </div>
       <p className="mt-2.5 max-w-[68ch] text-[14px] leading-relaxed text-fg-muted">
-        {paused
-          ? "Hydra has turned the hourly race off for now. This page only ever shows real races."
-          : "No race is open this minute. When the next one opens, its five tokens, live odds and countdown show up here."}
+        {STANDBY_COPY[state]}
       </p>
 
       {latest && winner && (
@@ -1093,7 +1116,15 @@ export function RaceView({ pm, onSwitchToSol }: { pm: PmAmmState; onSwitchToSol:
         ) : (
           <StandbyCard
             onSwitchToSol={onSwitchToSol}
-            paused={!!data && !data.enabled}
+            state={
+              data && !data.enabled
+                ? "paused"
+                : (() => {
+                    const last = lastEndOf(rs.history);
+                    // one hourly interval plus a 15 min grace for the selector and settlement
+                    return last !== null && rs.now - last <= 75 * 60 ? "between" : "idle";
+                  })()
+            }
             updated={`${updated} · ${feedLabel}`}
             latest={latestResolvedOf(rs.history)}
           />
