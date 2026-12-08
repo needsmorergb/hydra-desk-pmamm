@@ -1,4 +1,4 @@
-import { DEMO_URL, DESK_URL, HYDRA_SITE_URL } from "../lib/solana";
+import { DEMO_PLAY_URL, DESK_URL, HYDRA_SITE_URL } from "../lib/solana";
 
 const CHIPS = ["24/7 Autonomous Swarm", "Deterministic Risk Cage", "Live Paper Perps & Predictions"];
 
@@ -56,7 +56,7 @@ export function HydraTeaser() {
               Explore Hydra Swarm →
             </a>
             <a
-              href={DEMO_URL}
+              href={DEMO_PLAY_URL}
               className="hx-press inline-flex min-h-11 items-center justify-center rounded-[10px] border border-line-strong bg-raised/60 px-5 text-[14px] font-semibold text-fg hover:border-accent/50"
             >
               Watch 44s Demo ▶

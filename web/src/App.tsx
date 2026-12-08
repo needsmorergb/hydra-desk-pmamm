@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
-import { ExternalLink, X } from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { ExternalLink, Trophy, X } from "lucide-react";
 import { usePmAmm } from "./hooks/usePmAmm";
 import type { ToastItem } from "./lib/types";
 import { solscanTx } from "./lib/format";
@@ -11,6 +11,12 @@ import { LowerWorkbench } from "./components/LowerWorkbench";
 import { RaceView } from "./components/RaceView";
 import { TabList, panelId, tabId } from "./components/TabList";
 import { HydraTeaser } from "./components/HydraTeaser";
+import { ArenaContext, useArenaLeaderboard, type ArenaCtx } from "./hooks/useArenaLeaderboard";
+import type { FlexCardSpec } from "./lib/flexCard";
+import { ArenaBanner } from "./components/ArenaBanner";
+import { MyArenaHud } from "./components/MyArenaHud";
+import { LeaderboardView } from "./components/LeaderboardView";
+import { FlexCardModal } from "./components/FlexCardModal";
 
 const TOAST_TONE: Record<ToastItem["kind"], string> = {
   ok: "border-l-accent",
@@ -60,16 +66,30 @@ function Toasts({ items, onDismiss }: { items: ToastItem[]; onDismiss: (id: numb
   );
 }
 
-type Mode = "race" | "sol";
+type Mode = "race" | "leaderboard" | "sol";
+const MODES: readonly Mode[] = ["race", "leaderboard", "sol"];
 
 const MODE_TABS: { key: Mode; label: ReactNode }[] = [
   {
     key: "race",
     label: (
       <>
-        <span className="sm:hidden">5-Token Race</span>
-        <span className="hidden sm:inline">Hourly 5-Token Scout Race</span>
+        <span className="sm:hidden">Race</span>
+        <span className="hidden sm:inline">Hourly 5-Token Race</span>
       </>
+    ),
+  },
+  {
+    key: "leaderboard",
+    label: (
+      <span className="inline-flex items-center gap-1.5">
+        <Trophy size={14} aria-hidden className="text-[#f5c542]" />
+        <span className="sm:hidden">Ranks</span>
+        <span className="hidden sm:inline">Weekly Leaderboard</span>
+        <span className="hidden rounded-full border border-[#f5c542]/50 bg-[#f5c542]/10 px-1.5 py-px text-[10px] font-bold tracking-[0.08em] text-[#f5c542] sm:inline">
+          TOP 3 PRIZE
+        </span>
+      </span>
     ),
   },
   {
@@ -77,16 +97,16 @@ const MODE_TABS: { key: Mode; label: ReactNode }[] = [
     label: (
       <>
         <span className="sm:hidden">SOL Sandbox</span>
-        <span className="hidden sm:inline">SOL Price Agent &amp; Sandbox</span>
+        <span className="hidden sm:inline">SOL Price Sandbox</span>
       </>
     ),
   },
 ];
 
-/** `#race` / `#sol` pick the view; any other hash (e.g. the skip link's #main-content) is ignored. */
+/** `#race` / `#leaderboard` / `#sol` pick the view; any other hash (e.g. the skip link's #main-content) is ignored. */
 function modeFromHash(): Mode | null {
   const h = window.location.hash.slice(1);
-  return h === "race" || h === "sol" ? h : null;
+  return (MODES as readonly string[]).includes(h) ? (h as Mode) : null;
 }
 
 export function App() {
@@ -100,6 +120,25 @@ export function App() {
     const { pathname, search } = window.location;
     window.history.replaceState(null, "", `${pathname}${search}#${m}`);
   }, []);
+
+  // one arena poller for the whole page (banner, HUD, podium, race bet records, flex cards)
+  const arena = useArenaLeaderboard(pm.burnerAddress, mode !== "sol");
+  const [flexCard, setFlexCard] = useState<FlexCardSpec | null>(null);
+  const arenaCtx = useMemo<ArenaCtx>(
+    () => ({
+      arena,
+      openFlexCard: setFlexCard,
+      showLeaderboard: () => {
+        setMode("leaderboard");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      },
+      showRace: () => {
+        setMode("race");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      },
+    }),
+    [arena, setMode],
+  );
 
   // pause every hx-* loop while the tab is hidden
   useEffect(() => {
@@ -119,18 +158,35 @@ export function App() {
   }, []);
 
   return (
-    <>
+    <ArenaContext.Provider value={arenaCtx}>
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
       <Navbar pm={pm} />
       <main id="main-content" tabIndex={-1} className="outline-none">
         <div className="mx-auto max-w-6xl px-4 pt-4">
-          <TabList tabs={MODE_TABS} value={mode} onChange={setMode} idBase={modeBase} ariaLabel="Choose a market" variant="segmented" fullWidthMobile />
+          <TabList
+            tabs={MODE_TABS}
+            value={mode}
+            onChange={setMode}
+            idBase={modeBase}
+            ariaLabel="Choose a view"
+            variant="segmented"
+            fullWidthMobile
+            mobileCols={3}
+          />
         </div>
         <div role="tabpanel" id={panelId(modeBase, mode)} aria-labelledby={tabId(modeBase, mode)}>
+          {mode !== "sol" && (
+            <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 pt-3">
+              <ArenaBanner onLeaderboard={mode === "leaderboard"} />
+              <MyArenaHud />
+            </div>
+          )}
           {mode === "race" ? (
             <RaceView pm={pm} onSwitchToSol={() => setMode("sol")} />
+          ) : mode === "leaderboard" ? (
+            <LeaderboardView />
           ) : (
             <>
               <Hero pm={pm} />
@@ -143,6 +199,7 @@ export function App() {
       </main>
       <Footer />
       <Toasts items={pm.toasts} onDismiss={pm.dismissToast} />
-    </>
+      {flexCard && <FlexCardModal spec={flexCard} onClose={() => setFlexCard(null)} />}
+    </ArenaContext.Provider>
   );
 }

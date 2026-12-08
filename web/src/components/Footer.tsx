@@ -2,7 +2,7 @@ import { ArrowRight, ArrowUpRight, ExternalLink, ShieldCheck } from "lucide-reac
 import type { ReactNode } from "react";
 import { BrandMark } from "./BrandMark";
 import {
-  DEMO_URL,
+  DEMO_PLAY_URL,
   DESK_URL,
   GENESIS_URL,
   GITHUB_URL,
@@ -72,7 +72,7 @@ export function Footer() {
             <a href={DESK_URL} className={SECONDARY_BTN}>
               Open HYDRA Desk
             </a>
-            <a href={DEMO_URL} className={SECONDARY_BTN}>
+            <a href={DEMO_PLAY_URL} className={SECONDARY_BTN}>
               Watch Demo
             </a>
             <a href={GENESIS_URL} className={SECONDARY_BTN}>
