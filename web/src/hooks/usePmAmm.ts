@@ -355,10 +355,16 @@ export function usePmAmm() {
     if (signature) recordUserTx({ ts: new Date().toISOString(), type: "faucet", detail, sig: signature });
     // The faucet confirmed on the backend's RPC; the browser's devnet node can lag a second or
     // two, so re-read until the new mUSDC shows up (or the attempts run out).
+    // A failed read (e.g. public RPC 429) keeps the last good balances and tries again: the
+    // faucet already succeeded, so it must not fail the whole action.
     let bal = balancesRef.current;
     for (const delay of FAUCET_POLL_DELAYS_MS) {
       if (delay > 0) await new Promise((r) => setTimeout(r, delay));
-      bal = await fetchBalances(burner.publicKey, [...marketsRef.current, ...externalMarketsRef.current]);
+      try {
+        bal = await fetchBalances(burner.publicKey, [...marketsRef.current, ...externalMarketsRef.current]);
+      } catch {
+        continue;
+      }
       if (isFundedBalance(bal) && bal.usdc > prevUsdc) break;
     }
     if (mountedRef.current) applyBalances(bal);
