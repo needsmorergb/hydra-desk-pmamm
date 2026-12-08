@@ -17,8 +17,10 @@ import type { AgentLog, Balances, LoadedMarket, MarketOrigin, MarketRecord } fro
 
 export const RPC = import.meta.env.VITE_RPC_URL || "https://api.devnet.solana.com";
 export const PROGRAM_ID = new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y");
-export const USDC = new PublicKey("3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ");
-export const FAUCET = "https://pm-amm-devnet.vercel.app/api/faucet";
+/** Hydra Devnet mUSDC (6 decimals). Only pm-AMM markets collateralised in this mint are shown. */
+export const USDC = new PublicKey("EEBWme4Taava4AMnn3npvv2DzF2rkE8taVmvW9eva8G3");
+/** Hydra's self-hosted devnet faucet: 1,000 mUSDC plus a small SOL gas drip per request. */
+export const FAUCET: string = import.meta.env.VITE_FAUCET_URL || "https://hydraswarm.si/api/public/pm-race/faucet";
 export const SOL_MINT = "So11111111111111111111111111111111111111112";
 export const JUP_PRICE_URL = `https://lite-api.jup.ag/price/v3?ids=${SOL_MINT}`;
 export const BURNER_KEY = "hydra-desk-pmamm-burner";
@@ -245,6 +247,8 @@ export async function fetchMarketsAndExternal(opts: {
   try {
     const all = await readClient.fetchAllMarkets(MARKET_ACCOUNT_SIZE);
     for (const { publicKey, account } of all) {
+      // Markets on any other collateral mint can't be traded with Hydra mUSDC: skip them.
+      if (!account.collateralMint.equals(USDC)) continue;
       const k = publicKey.toBase58();
       const auth = account.authority.toBase58();
       if (auth === ownerB58) {
@@ -266,7 +270,7 @@ export async function fetchMarketsAndExternal(opts: {
     const accts = await readClient.program.account.market.fetchMultiple(pks);
     pks.forEach((pda, i) => {
       const acct = accts[i] as MarketAccount | null;
-      if (!acct) return;
+      if (!acct || !acct.collateralMint.equals(USDC)) return;
       const info = known.get(keys[i])!;
       const auth = acct.authority.toBase58();
       const origin: MarketOrigin =
@@ -315,21 +319,48 @@ export class FaucetError extends Error {
   }
 }
 
-/** Ask the public pm-AMM devnet faucet for 1,000 mUSDC + 0.2 SOL and wait for confirmation. */
-export async function requestFaucet(wallet: PublicKey): Promise<{ signature: string }> {
-  const r = await fetch(FAUCET, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ wallet: wallet.toBase58() }),
-  });
-  const body = (await r.json().catch(() => ({}))) as { error?: string; signature?: string };
-  if (!r.ok) {
+export interface FaucetResult {
+  signature: string;
+  /** mUSDC sent, in whole dollars. */
+  usdcAmount: number;
+  /** SOL gas drip sent (0 when the wallet already had enough). */
+  solAmount: number;
+}
+
+/** Ask Hydra's devnet faucet for 1,000 mUSDC + a small SOL gas drip and wait for confirmation. */
+export async function requestFaucet(wallet: PublicKey): Promise<FaucetResult> {
+  let r: Response;
+  try {
+    r = await fetch(FAUCET, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ wallet: wallet.toBase58() }),
+    });
+  } catch {
+    throw new FaucetError("Faucet unavailable. Check your connection and try again.", null);
+  }
+  const body = (await r.json().catch(() => ({}))) as {
+    ok?: boolean;
+    error?: string;
+    message?: string;
+    signature?: string;
+    usdcAmount?: number;
+    solAmount?: number;
+  };
+  if (!r.ok || body.ok === false) {
     const retry = Number(r.headers.get("retry-after"));
     const retrySecs = Number.isFinite(retry) && retry > 0 ? retry : null;
-    const waitNote = retrySecs ? ` Try again in about ${Math.ceil(retrySecs / 60)} min.` : "";
-    throw new FaucetError(`${body.error || `Faucet returned HTTP ${r.status}`}.${waitNote}`, retrySecs);
+    const waitNote = retrySecs ? ` Try again in about ${Math.max(1, Math.ceil(retrySecs / 60))} min.` : "";
+    const base = (body.message || body.error || "Faucet unavailable").replace(/[.\s]+$/, "");
+    throw new FaucetError(`${base}.${waitNote}`, retrySecs);
   }
   const signature = String(body.signature || "");
   if (signature) await connection.confirmTransaction(signature, "confirmed");
-  return { signature };
+  const usdcAmount = Number(body.usdcAmount);
+  const solAmount = Number(body.solAmount);
+  return {
+    signature,
+    usdcAmount: Number.isFinite(usdcAmount) && usdcAmount > 0 ? usdcAmount : 1000,
+    solAmount: Number.isFinite(solAmount) && solAmount >= 0 ? solAmount : 0,
+  };
 }

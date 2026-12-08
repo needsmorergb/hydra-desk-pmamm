@@ -67,7 +67,7 @@ export function WalletPopover({ pm, onClose }: Props) {
   const fund = async () => {
     setStatus(null);
     const r = await pm.requestFunds();
-    if (r.ok) setStatus({ kind: "ok", text: "Funded: 1,000 mUSDC + 0.2 SOL of devnet play money." });
+    if (r.ok) setStatus({ kind: "ok", text: "Funded with 1,000 mUSDC of devnet play money (plus SOL for fees when needed)." });
     else if (r.reason !== "busy") setStatus({ kind: "err", text: r.message });
   };
 
@@ -150,7 +150,7 @@ export function WalletPopover({ pm, onClose }: Props) {
         {status ? (
           <span className={status.kind === "ok" ? "text-fg-muted" : "text-warn"}>{status.text}</span>
         ) : (
-          <span className="text-fg-faint">Free devnet test tokens (1,000 mUSDC + 0.2 SOL). No cash value.</span>
+          <span className="text-fg-faint">Free devnet test tokens (1,000 mUSDC + a little SOL for fees). No cash value.</span>
         )}
       </p>
 

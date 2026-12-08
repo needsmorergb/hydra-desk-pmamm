@@ -344,12 +344,14 @@ export function usePmAmm() {
   /** Runs the faucet and returns fresh balances. Caller owns the "faucet" busy key. */
   const runFaucet = useCallback(async (): Promise<{ sig: string; balances: Balances }> => {
     emitFx({ type: "tx:pending", key: "faucet", kind: "faucet" });
-    const { signature } = await requestFaucet(burner.publicKey);
-    if (signature) recordUserTx({ ts: new Date().toISOString(), type: "faucet", detail: "1,000 mUSDC + 0.2 SOL", sig: signature });
+    const { signature, usdcAmount, solAmount } = await requestFaucet(burner.publicKey);
+    const usdcText = usdcAmount.toLocaleString("en-US");
+    const detail = solAmount > 0 ? `${usdcText} mUSDC + ${solAmount} SOL` : `${usdcText} mUSDC`;
+    if (signature) recordUserTx({ ts: new Date().toISOString(), type: "faucet", detail, sig: signature });
     const bal = await fetchBalances(burner.publicKey, [...marketsRef.current, ...externalMarketsRef.current]);
     if (mountedRef.current) applyBalances(bal);
-    emitFx({ type: "faucet:funded", usdcAmount: 1000, solAmount: 0.2 });
-    pushToast({ kind: "ok", title: "Wallet funded with devnet play money", sub: "1,000.00 mUSDC + 0.20 SOL. Not real money.", sig: signature || undefined });
+    emitFx({ type: "faucet:funded", usdcAmount, solAmount });
+    pushToast({ kind: "ok", title: "Wallet funded with devnet play money", sub: `${detail}. Not real money.`, sig: signature || undefined });
     return { sig: signature, balances: bal };
   }, [applyBalances, pushToast, recordUserTx]);
 

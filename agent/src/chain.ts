@@ -72,7 +72,17 @@ export async function faucet(owner: PublicKey) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ wallet: owner.toBase58() }),
   });
-  const body = (await res.json()) as { ok?: boolean; signature?: string; amount?: number; sol?: number; error?: string };
-  if (!res.ok) throw new Error(`faucet ${res.status}: ${body.error ?? "refused"} (retry-after ${res.headers.get("retry-after")})`);
+  const body = (await res.json().catch(() => ({}))) as {
+    ok?: boolean;
+    signature?: string;
+    usdcAmount?: number;
+    solAmount?: number;
+    mint?: string;
+    error?: string;
+    message?: string;
+  };
+  if (!res.ok || body.ok === false) {
+    throw new Error(`faucet ${res.status}: ${body.message ?? body.error ?? "refused"} (retry-after ${res.headers.get("retry-after")})`);
+  }
   return body;
 }
