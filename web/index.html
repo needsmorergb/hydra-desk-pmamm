@@ -3,178 +3,47 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#01070F" />
-    <title>HYDRA Desk · pm-AMM — Trade Against an Autonomous Solana Devnet Agent</title>
+    <meta name="theme-color" content="#020205" />
+    <title>HYDRA pm-AMM · Bet Against an AI Market Maker on Solana Devnet</title>
     <meta
       name="description"
-      content="Autonomous agent creating, seeding, trading, and resolving short-dated SOL markets on Paradigm's pm-AMM (Solana devnet). Fund a browser burner with free faucet mUSDC and swap on-chain in 15 seconds."
+      content="An autonomous bot opens short-dated &quot;Will SOL finish above $X?&quot; YES/NO markets on Solana devnet, prices live odds, and obeys hard-coded safety limits on every trade. Try a real on-chain bet with free play dollars, no wallet app needed."
     />
     <link rel="canonical" href="https://hydraswarm.si/pmamm/" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://hydraswarm.si/pmamm/" />
-    <meta property="og:site_name" content="HYDRA Desk · pm-AMM" />
-    <meta property="og:title" content="Trade Against an Autonomous pm-AMM Agent on Solana Devnet" />
+    <meta property="og:site_name" content="HYDRA pm-AMM" />
+    <meta property="og:title" content="Bet Against an AI Market Maker. Watch Its Safety Cage Work." />
     <meta
       property="og:description"
-      content="Live Paradigm pm-AMM demo: an agent seeds short-dated SOL price markets with time-decaying liquidity, trades inside a deterministic risk cage, and settles on-chain. Try a 2-click devnet burner swap."
+      content="Short-dated SOL YES/NO markets on Solana devnet, run by an autonomous bot inside hard-coded safety limits. Free play dollars, no wallet app needed."
     />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="HYDRA Desk · pm-AMM — Autonomous Market Maker on Solana Devnet" />
+    <meta property="og:image" content="https://hydraswarm.si/pmamm/og-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="HYDRA pm-AMM: a blue bell curve on a dark background" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Bet Against an AI Market Maker. Watch Its Safety Cage Work." />
     <meta
       name="twitter:description"
-      content="No wallet extension needed. Grab free devnet mUSDC in 1 click and trade live short-dated SOL markets against a fair-value agent running on Paradigm's pm-AMM. MIT open source."
+      content="An autonomous bot runs short-dated SOL prediction markets on Solana devnet inside hard-coded safety limits. Try a real on-chain bet with free play dollars."
     />
+    <meta name="twitter:image" content="https://hydraswarm.si/pmamm/og-card.png" />
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,2 28,9 28,23 16,30 4,23 4,9' fill='%23030C1C' stroke='%234BA1E4' stroke-width='2.2'/%3E%3Ccircle cx='16' cy='16' r='4.5' fill='%23A6D2F9'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2.5 27.7 9.25v13.5L16 29.5 4.3 22.75V9.25L16 2.5Z' fill='%23060a14' stroke='%234BA1E4' stroke-width='2'/%3E%3Cpath d='M7.5 21.5c2.6 0 3.6-.4 5-3.6 1.1-2.6 1.9-7.4 3.5-7.4s2.4 4.8 3.5 7.4c1.4 3.2 2.4 3.6 5 3.6' fill='none' stroke='%23A6D2F9' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..650&family=IBM+Plex+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <canvas id="pmamm-bg" aria-hidden="true"></canvas>
-
-    <nav class="topbar">
-      <div class="wrap topbar-inner">
-        <a class="brand" href="./">
-          <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
-            <polygon points="16,2 28,9 28,23 16,30 4,23 4,9" fill="none" stroke="#4BA1E4" stroke-width="2.1" />
-            <path d="M10 18.5 Q16 8.5 22 18.5" fill="none" stroke="#A6D2F9" stroke-width="1.8" stroke-linecap="round" />
-            <circle cx="16" cy="14" r="2.2" fill="#00ff9d" />
-          </svg>
-          <span class="brand-word">HYDRA</span>
-          <span class="brand-sep">/</span>
-          <span class="brand-sub">PM-AMM</span>
-        </a>
-        <div class="navs">
-          <span class="fx-heartbeat" data-fx-heartbeat="idle" aria-label="Solana devnet sync status">
-            <i class="dot"></i><i class="ring"></i><span class="hb-label">DEVNET LIVE</span>
-          </span>
-          <span class="badge-warn" title="Solana devnet faucet mUSDC only — zero real value">
-            <span class="full-label">DEVNET · TEST MONEY</span>
-            <span class="short-label">DEVNET</span>
-          </span>
-          <a class="nav-pill" href="https://github.com/needsmorergb/hydra-desk-pmamm" target="_blank" rel="noopener noreferrer">MIT Repo ↗</a>
-          <a class="nav-pill hide-sm" href="https://hydraswarm.si/desk" target="_blank" rel="noopener noreferrer">HYDRA Desk ↗</a>
-        </div>
-      </div>
-    </nav>
-
-    <div class="app-shell">
-      <div class="wrap">
-        <header class="hero">
-          <div class="eyebrow-row">
-            <span class="eyebrow">SOLANA DEVNET · TEST MONEY (mUSDC) ONLY · PARADIGM pm-AMM</span>
-            <a
-              class="tx-pill"
-              href="https://solscan.io/account/GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y?cluster=devnet"
-              target="_blank"
-              rel="noopener noreferrer"
-              title="GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"
-            >Program GV1FMG…N16y</a>
-          </div>
-          <h1>Trade Against an Autonomous pm-AMM Agent in 15 Seconds</h1>
-          <p class="sub">
-            An autonomous agent creates, seeds, trades, and resolves short-dated <b>"SOL &gt; $X at HH:MMZ?"</b> markets on
-            <a href="https://predict-pm-amm.dev" target="_blank" rel="noopener noreferrer">Paradigm's time-decaying pm-AMM</a>
-            (<code>L_eff = L₀·√(T−t)</code>) inside a deterministic risk cage. No wallet extension required—fund your browser burner with free faucet mUSDC and execute a real devnet swap in two clicks.
-          </p>
-          <div class="hero-ctas" id="hero-ctas"></div>
-          <div class="quickstart-micro">
-            <span><b>1.</b> Click <em>Get 1,000 mUSDC + gas</em> (instant browser burner)</span>
-            <span class="sep">→</span>
-            <span><b>2.</b> Pick YES or NO (or launch a 15m sandbox market)</span>
-            <span class="sep">→</span>
-            <span><b>3.</b> Verify your real devnet tx on Solscan</span>
-          </div>
-          <div class="proof-strip" id="proof-strip"></div>
-          <p class="honesty-caption">
-            All figures are real Solana devnet transactions in faucet mUSDC (mint <code>3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ</code>, test money only)—nothing is mocked or simulated. Historical rows reflect the agent trading against liquidity it seeded itself, not claimed third-party volume.
-          </p>
-        </header>
-
-        <section id="onboarding"></section>
-        <section id="wallet" class="wallet-dock" data-fx-card="wallet"></section>
-
-        <section id="markets-live-wrap">
-          <div class="sec-head">
-            <h2>Live &amp; Interactive Markets</h2>
-            <span class="sec-meta" id="live-meta"></span>
-          </div>
-          <div id="markets-live"></div>
-        </section>
-
-        <section id="markets-resolved-wrap" class="sec-block">
-          <div class="sec-head">
-            <h2>Verified On-Chain Track Record (Resolved Markets)</h2>
-            <span class="sec-meta" id="resolved-meta"></span>
-          </div>
-          <div id="markets-resolved"></div>
-        </section>
-
-        <section class="sec-block how-section">
-          <div class="sec-head">
-            <h2>How Paradigm's pm-AMM Powers the Agent</h2>
-            <span class="sec-meta">Core on-chain primitive · zero mocks</span>
-          </div>
-          <div class="how-grid">
-            <article class="how-card">
-              <span class="how-num">01 · CREATE &amp; SEED</span>
-              <h3>Time-Decaying Liquidity</h3>
-              <p>
-                Reads live SOL/USD spot from Jupiter Price v3, picks a near-spot strike, and seeds a real pm-AMM pool with <code>100 mUSDC</code> at fair odds. Effective liquidity decays as <code>L_eff = L₀·√(T−t)</code> so LP LVR stays uniform into expiry.
-              </p>
-            </article>
-            <article class="how-card">
-              <span class="how-num">02 · MODEL VS. CAGE</span>
-              <h3>Deterministic Risk Rails</h3>
-              <p>
-                A driftless lognormal baseline (<code>σ = 0.70</code>) proposes swaps only when pm-AMM diverges past the 2% fee. The deterministic cage enforces a <code>$10</code> max trade, <code>$30</code> open cap, <code>[0.02, 0.98]</code> bounds, overshoot halving, and a last-60s halt.
-              </p>
-            </article>
-            <article class="how-card">
-              <span class="how-num">03 · RESOLVE &amp; CLAIM</span>
-              <h3>Verifiable On-Chain Settlement</h3>
-              <p>
-                After expiry, the authority records spot, resolves on-chain, and runs <code>claimWinnings</code> + <code>claimLpResiduals</code>. Every create, swap, resolve, and claim settles on devnet program <code>GV1FMG…N16y</code> with Solscan proof.
-              </p>
-            </article>
-          </div>
-        </section>
-
-        <section id="log-section" class="sec-block" data-fx-card="log">
-          <div class="sec-head">
-            <h2>Auditable Decision Ledger</h2>
-            <span class="sec-meta" id="logmeta"></span>
-          </div>
-          <div id="log-controls" class="log-controls"></div>
-          <div class="tbl-wrap" id="log"></div>
-        </section>
-
-        <footer class="foot">
-          <div class="foot-row">
-            <span>MIT License</span>
-            <span>·</span>
-            <a href="https://github.com/needsmorergb/hydra-desk-pmamm" target="_blank" rel="noopener noreferrer">github.com/needsmorergb/hydra-desk-pmamm</a>
-            <span>·</span>
-            <a href="https://solscan.io/account/GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y?cluster=devnet" target="_blank" rel="noopener noreferrer">Program GV1FMG…N16y</a>
-            <span>·</span>
-            <a href="https://predict-pm-amm.dev" target="_blank" rel="noopener noreferrer">predict-pm-amm.dev</a>
-          </div>
-          <p class="foot-honesty">
-            <b>Honest limits:</b> Solana devnet test money only (faucet mUSDC <code>3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ</code>, zero real value; no mainnet). Markets are resolved by the market authority from a public Jupiter SOL price read (trust-based, no decentralized oracle yet). Fair-value pricing is a lognormal baseline, not an edge or profit claim. Standalone MIT-licensed experiment with zero shared code from the private HYDRA Desk product at <a href="https://hydraswarm.si/desk" target="_blank" rel="noopener noreferrer">hydraswarm.si/desk</a>.
-          </p>
-        </footer>
-      </div>
-    </div>
-
-    <div id="toasts" class="toasts" aria-live="polite"></div>
-    <script type="module" src="./src/main.ts"></script>
+    <div id="root"></div>
+    <noscript>This demo needs JavaScript to read Solana devnet.</noscript>
+    <script type="module" src="./src/main.tsx"></script>
   </body>
 </html>
