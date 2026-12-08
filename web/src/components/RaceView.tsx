@@ -184,7 +184,9 @@ function OddsSumBadge({ pct }: { pct: number | null }) {
     };
   }, [open]);
   return (
-    <span ref={wrapRef} className="relative inline-flex items-center">
+    // `contents`: the pill and the note are items of the hero's wrapping pill row, so the note
+    // drops onto its own full-width line in flow (never clipped by the viewport on phones)
+    <span ref={wrapRef} className="contents">
       <span className="inline-flex items-center gap-1.5 rounded-full border border-line-strong py-0.5 pl-2.5 pr-1 text-[11.5px] text-fg-muted">
         Odds sum: <span className="num text-fg">{pct === null ? "--" : `${pct.toFixed(1)}%`}</span>
         <button
@@ -205,7 +207,7 @@ function OddsSumBadge({ pct }: { pct: number | null }) {
         <span
           id={noteId}
           role="note"
-          className="absolute left-0 top-full z-20 mt-1.5 block w-[min(20rem,calc(100vw-3rem))] animate-fade-in rounded-[10px] border border-line-strong bg-raised px-3 py-2.5 text-[12.5px] leading-relaxed text-fg-muted shadow-[0_16px_40px_-16px_rgba(0,0,0,0.9)]"
+          className="block w-full max-w-[44ch] basis-full rounded-[10px] border border-line-strong bg-raised px-3 py-2.5 text-[12.5px] leading-relaxed text-fg-muted"
         >
           <span className="font-semibold text-fg">Combined odds:</span> each token is its own YES/NO pool and prices on
           its own, so the five YES prices don&apos;t have to add up to exactly 100%. The win share column rescales them to
