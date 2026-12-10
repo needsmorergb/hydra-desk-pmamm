@@ -16,11 +16,11 @@ export function ArenaBanner({ onLeaderboard }: { onLeaderboard: boolean }) {
     <section aria-label="Weekly arena season" className="card-arena arena-gold px-4 py-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-[#f5c542]/50 bg-[#f5c542]/10 text-[#f5c542]">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-[#a6d2f9]/50 bg-[#a6d2f9]/10 text-[#a6d2f9]">
             <Trophy size={18} aria-hidden />
           </span>
           <div className="min-w-0">
-            <p className="text-[13.5px] font-bold tracking-[0.06em] text-[#f5c542] sm:text-[14px]">
+            <p className="text-[13.5px] font-bold tracking-[0.06em] text-[#a6d2f9] sm:text-[14px]">
               SEASON {season.seasonNumber} · TOP 3 WIN HYDRA ACCESS
             </p>
             <p className="text-[12.5px] text-fg-muted">

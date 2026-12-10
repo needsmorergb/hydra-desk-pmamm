@@ -38,7 +38,7 @@ export function LowerWorkbench({ pm }: { pm: PmAmmState }) {
   ];
 
   return (
-    <section ref={sectionRef} aria-labelledby="workbench-title" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-8">
+    <section ref={sectionRef} aria-labelledby="workbench-title" className="mx-auto max-w-[1280px] scroll-mt-20 px-4 py-8">
       <h2 id="workbench-title" className="text-[18px] font-semibold text-fg">
         Inside the Bot
       </h2>

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 const DURATION_MS = 600;
-const COLORS = ["#f5c542", "#a6d2f9", "#4ba1e4", "#00ff9d", "#ffffff"];
+const COLORS = ["#a6d2f9", "#a6d2f9", "#4ba1e4", "#00ff9d", "#ffffff"];
 
 /**
  * One-shot 600 ms spark burst over its positioned parent (a confirmed bet).

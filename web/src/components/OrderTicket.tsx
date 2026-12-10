@@ -172,7 +172,12 @@ function TradePanel({ pm, market, view, ticket, onChange, quote }: OrderTicketPr
   const submit = async () => {
     if (disabled) return;
     const res = await pm.executeTrade({ marketPda: key, direction, amountRaw, autoFund: needsFund });
-    if (res.ok && !isBuy) onChange({ sellRaw: 0, sellText: "" });
+    if (res.ok) {
+      // positions re-read right away, then once more after the RPC has settled the new balance
+      void pm.refresh();
+      window.setTimeout(() => void pm.refresh(), 2500);
+      if (!isBuy) onChange({ sellRaw: 0, sellText: "" });
+    }
   };
 
   const setBuy = (raw: number) => onChange({ buyRaw: raw, buyText: rawToInput(raw) });
