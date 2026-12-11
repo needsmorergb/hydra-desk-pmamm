@@ -18,8 +18,8 @@ with Hydra.
 
 ## What it does
 
-1. **Lists markets.** Every hour (configurable) the agent reads SOL/USD from Jupiter Price v3
-   (CoinGecko as fallback), sets a strike near spot and creates
+1. **Lists markets.** Every hour (configurable) the agent reads SOL/USD from the CoinGecko API
+   (Jupiter Price v3 as fallback), sets a strike near spot and creates
    *"SOL > $X at HH:MMZ?"* on the pm-AMM, seeded with liquidity. The opening price is the agent's
    fair value, not 50/50. The price, its source and the time of the reading are logged.
 2. **Trades inside a cage.** Each loop it computes a fair YES price
@@ -64,14 +64,17 @@ with Hydra.
 ```
 agent/    TypeScript agent + CLI (Node 22, pnpm, runs with tsx)
   src/config.ts   env config (all limits in one place)
-  src/price.ts    SOL/USD spot from Jupiter Price v3, CoinGecko fallback
+  src/price.ts    SOL/USD spot from CoinGecko, Jupiter Price v3 fallback
   src/decide.ts   decision functions: deterministic fair-value rule, optional LLM proposer
   src/cage.ts     deterministic risk cage (the only path to a swap)
   src/chain.ts    keypair, pm-AMM client, balances, faucet
   src/cli.ts      keygen | faucet | status | create | run | trade | resolve | export
   data/           action log (JSONL) and market registry: public data only
 web/      static Vite page (burner wallet, faucet, buy/sell/claim, charts, agent log)
-shared/   dependency-free pm-AMM math: state at now, exact swap quotes, fair value
+backtest/ replays the desk's rule and cage on 30 days of hourly markets from CoinGecko data
+          (Long Tail hackathon, Dec 9-15; see backtest/README.md)
+shared/   dependency-free pm-AMM math (exact swap quotes, fair value) and the desk's
+          decision rule and risk cage, shared by the agent and the backtest
 ```
 
 The swap quote in `shared/pmamm.ts` reproduces the program's curve the same way the pm-AMM

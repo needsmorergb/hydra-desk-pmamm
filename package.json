@@ -7,6 +7,10 @@
     "agent": "pnpm --filter ./agent run cli",
     "build": "pnpm --filter ./web run build",
     "dev": "pnpm --filter ./web run dev",
-    "typecheck": "pnpm -r run typecheck"
+    "typecheck": "pnpm -r run typecheck",
+    "backtest:fetch": "pnpm --filter ./backtest run fetch",
+    "backtest:run": "pnpm --filter ./backtest run run",
+    "backtest:demo": "pnpm --filter ./backtest run demo",
+    "backtest:test": "pnpm --filter ./backtest run test"
   }
 }

@@ -8,3 +8,7 @@ keys/
 *.log
 agent/data/*.sqlite
 .DS_Store
+
+# backtest: downloaded data and results (regenerate with pnpm backtest:fetch / backtest:run)
+backtest/data/
+backtest/out/

@@ -1,48 +1,16 @@
-import { cfg, FEE } from "./config";
+import { cfg } from "./config";
 import { fairYes } from "../../shared/pmamm";
+import { decide, type Observation, type Proposal } from "../../shared/desk";
 
-/** What the decision function sees. */
-export interface Observation {
-  marketPda: string;
-  name: string;
-  strike: number;
-  spot: number;
-  spotSource: string;
-  secondsLeft: number;
-  pmPriceYes: number;
-  holdingYes: number; // raw units
-  holdingNo: number;
-}
-
-/** A proposal. The cage decides whether (and how much of) it happens. */
-export type Proposal =
-  | { action: "hold"; reason: string; fair?: number }
-  | { action: "buy"; side: "yes" | "no"; usdc: number; reason: string; fair: number }
-  | { action: "sell"; side: "yes" | "no"; tokens: number; reason: string; fair: number };
+export type { Observation, Proposal };
 
 /**
- * Default, deterministic signal: fair YES = P(SOL > strike at expiry) under a
- * driftless lognormal with SIGMA_ANNUAL. Trade when the pm-AMM price differs
- * from fair by more than the 2% fee plus EDGE_MARGIN.
+ * Default, deterministic signal (shared/desk.ts): fair YES = P(SOL > strike at
+ * expiry) under a driftless lognormal with SIGMA_ANNUAL. Trade when the pm-AMM
+ * price differs from fair by more than the 2% fee plus EDGE_MARGIN.
  */
 export function deterministic(o: Observation): Proposal {
-  const fair = fairYes(o.spot, o.strike, o.secondsLeft, cfg.sigmaAnnual);
-  const need = FEE + cfg.edgeMargin;
-  const p = o.pmPriceYes;
-  // unwind first when the edge has flipped against a held side
-  if (o.holdingYes > 0 && p - fair > need) {
-    return { action: "sell", side: "yes", tokens: o.holdingYes, fair, reason: `YES rich: pm ${p.toFixed(3)} > fair ${fair.toFixed(3)} + ${need}` };
-  }
-  if (o.holdingNo > 0 && fair - p > need) {
-    return { action: "sell", side: "no", tokens: o.holdingNo, fair, reason: `NO rich: pm ${p.toFixed(3)} < fair ${fair.toFixed(3)} - ${need}` };
-  }
-  if (fair - p > need) {
-    return { action: "buy", side: "yes", usdc: cfg.maxTradeUsdc, fair, reason: `YES cheap: fair ${fair.toFixed(3)} vs pm ${p.toFixed(3)}` };
-  }
-  if (p - fair > need) {
-    return { action: "buy", side: "no", usdc: cfg.maxTradeUsdc, fair, reason: `NO cheap: fair ${fair.toFixed(3)} vs pm ${p.toFixed(3)}` };
-  }
-  return { action: "hold", fair, reason: `|pm ${p.toFixed(3)} - fair ${fair.toFixed(3)}| <= ${need}` };
+  return decide(o, cfg);
 }
 
 /**
