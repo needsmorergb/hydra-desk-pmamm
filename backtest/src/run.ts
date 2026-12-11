@@ -5,7 +5,7 @@
 import { createGzip } from "node:zlib";
 import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { Series, type SeriesFile } from "./series.ts";
 import { backtestSeries, defaultParams, fixedSigma, trailingSigma, type BacktestParams, type LogLine, type MarketResult } from "./sim.ts";
 import { markdown, summarize, type Summary } from "./report.ts";
@@ -106,4 +106,4 @@ async function main() {
   console.log(`Wrote ${lines.length} log lines to backtest/out/decisions.jsonl.gz (one traded market in decisions-sample.jsonl).`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

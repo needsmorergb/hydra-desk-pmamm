@@ -8,7 +8,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { client, deepestPool, hourlyPrices, poolCloses, solanaMint } from "./coingecko.ts";
 import type { SeriesFile } from "./series.ts";
 
@@ -64,4 +64,4 @@ async function main() {
   console.log(`${c.calls} API calls. Data by CoinGecko API.`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
