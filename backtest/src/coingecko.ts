@@ -72,22 +72,37 @@ export interface PoolInfo {
   dex: string;
 }
 
-/** The deepest Solana pool for a mint, from CoinGecko's onchain data. */
+/**
+ * The Solana pool to price a mint from, using CoinGecko's onchain data.
+ * Pools are ranked by 24-hour volume, not reported liquidity, because a thin
+ * pool can report a large reserve (for SOL the "deepest" pool by reserve was
+ * a MONERO / SOL pool with six days of history). Pools under $50k of liquidity
+ * are dropped. For SOL itself only a pool against USDC or USDT counts.
+ */
 export async function deepestPool(c: Client, mint: string): Promise<PoolInfo> {
   const r = await c.get<{
-    data: { attributes: { address: string; name: string; reserve_in_usd: string | null }; relationships?: { dex?: { data?: { id?: string } } } }[];
+    data: {
+      attributes: { address: string; name: string; reserve_in_usd: string | null; volume_usd?: { h24?: string | null } };
+      relationships?: { dex?: { data?: { id?: string } } };
+    }[];
   }>(`/onchain/networks/solana/tokens/${mint}/pools`, { page: 1 });
-  const pools = r.data
+  const all = r.data
     .map((d) => ({
       address: d.attributes.address,
       name: d.attributes.name,
       reserveUsd: Number(d.attributes.reserve_in_usd ?? 0),
+      volumeUsd: Number(d.attributes.volume_usd?.h24 ?? 0),
       dex: d.relationships?.dex?.data?.id ?? "",
     }))
-    .filter((p) => p.address)
-    .sort((a, b) => b.reserveUsd - a.reserveUsd);
-  if (pools.length === 0) throw new Error(`no Solana pools for ${mint}`);
-  return pools[0];
+    .filter((p) => p.address);
+  if (all.length === 0) throw new Error(`no Solana pools for ${mint}`);
+  const stable = /\b(USDC|USDT)\b/i;
+  let pools = all.filter((p) => p.reserveUsd >= 50_000);
+  if (mint === WSOL) pools = pools.filter((p) => stable.test(p.name));
+  if (pools.length === 0) pools = all;
+  pools.sort((a, b) => b.volumeUsd - a.volumeUsd || b.reserveUsd - a.reserveUsd);
+  const { volumeUsd: _v, ...pool } = pools[0];
+  return pool;
 }
 
 /**

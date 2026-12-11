@@ -43,11 +43,27 @@ test("pro plan uses the pro host and header; no key sends no header", async () =
   }
 });
 
-test("deepestPool picks the pool with the most liquidity", async () => {
+test("deepestPool prices SOL only against a stablecoin", async () => {
   const m = mockFetch(() => ({
     data: [
-      { attributes: { address: "small", name: "A / USDC", reserve_in_usd: "1000" } },
-      { attributes: { address: "big", name: "A / SOL", reserve_in_usd: "900000" }, relationships: { dex: { data: { id: "raydium" } } } },
+      { attributes: { address: "junk", name: "MONERO / SOL", reserve_in_usd: "90000000", volume_usd: { h24: "90000000" } } },
+      { attributes: { address: "usdc", name: "SOL / USDC", reserve_in_usd: "20000000", volume_usd: { h24: "30000000" } } },
+    ],
+  }));
+  try {
+    const p = await deepestPool(client(env({})), WSOL);
+    assert.equal(p.address, "usdc");
+  } finally {
+    m.restore();
+  }
+});
+
+test("deepestPool picks the busiest pool with real liquidity", async () => {
+  const m = mockFetch(() => ({
+    data: [
+      { attributes: { address: "small", name: "A / USDC", reserve_in_usd: "1000", volume_usd: { h24: "9000000" } } },
+      { attributes: { address: "fat-idle", name: "A / JUNK", reserve_in_usd: "50000000", volume_usd: { h24: "200" } } },
+      { attributes: { address: "big", name: "A / SOL", reserve_in_usd: "900000", volume_usd: { h24: "4000000" } }, relationships: { dex: { data: { id: "raydium" } } } },
     ],
   }));
   try {
