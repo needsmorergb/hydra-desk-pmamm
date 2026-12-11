@@ -155,6 +155,38 @@ export function quote(m: RawMarket, dir: Direction, amountIn: number, now = nowS
   return { out, fee: feeIn + feeOut, avgPrice: amountIn ? out / amountIn : 0, priceAfter: cdf((y - x) / s.lEff) };
 }
 
+/**
+ * Market after a swap: reserves rescaled to `now` and moved along the curve the
+ * same way `quote` moves them (the fee leaves the pool on the USDC leg).
+ * Used by the backtest to replay trades; the chain stays the source of truth live.
+ */
+export function afterSwap(m: RawMarket, dir: Direction, amountIn: number, now = nowSecs()): RawMarket {
+  const s = marketState(m, now);
+  if (s.resolved || s.expired) throw new Error("market resolved or expired");
+  const L = s.lEff;
+  let { x, y } = s;
+  if (dir === "usdcToYes" || dir === "usdcToNo") {
+    const net = amountIn - Math.floor((amountIn * FEE_BPS) / 10_000);
+    if (dir === "usdcToYes") {
+      y = y + net;
+      x = xFromY(y, L);
+    } else {
+      x = x + net;
+      y = yFromX(x, L);
+    }
+  } else {
+    const gross = Math.max(Math.floor(curveOut(s, dir, amountIn)), 0);
+    if (dir === "yesToUsdc") {
+      x = x + amountIn - gross;
+      y = y - gross;
+    } else {
+      y = y + amountIn - gross;
+      x = x - gross;
+    }
+  }
+  return { ...m, reserveYes: x, reserveNo: y, lastAccrualTs: now };
+}
+
 /** minOutput for a quote with a slippage tolerance in bps. */
 export const minOut = (q: Quote, slippageBps: number) => Math.floor((q.out * (10_000 - slippageBps)) / 10_000);
 

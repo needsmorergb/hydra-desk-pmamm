@@ -17,8 +17,18 @@ async function jupiter(): Promise<SpotReading> {
   return { price: p, source: "jupiter-price-v3", at: new Date().toISOString() };
 }
 
+/**
+ * CoinGecko simple/price. Uses COINGECKO_API_KEY when set (demo plan by default,
+ * COINGECKO_API_PLAN=pro for the pro host); without a key, the keyless public API.
+ * The key goes only in a request header and is never logged.
+ */
 async function coingecko(): Promise<SpotReading> {
-  const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd");
+  const key = process.env.COINGECKO_API_KEY?.trim() ?? "";
+  const pro = (process.env.COINGECKO_API_PLAN ?? "demo").toLowerCase() === "pro";
+  const base = pro ? "https://pro-api.coingecko.com/api/v3" : "https://api.coingecko.com/api/v3";
+  const headers: Record<string, string> = { accept: "application/json" };
+  if (key) headers[pro ? "x-cg-pro-api-key" : "x-cg-demo-api-key"] = key;
+  const res = await fetch(`${base}/simple/price?ids=solana&vs_currencies=usd&precision=full`, { headers });
   if (!res.ok) throw new Error(`coingecko ${res.status}`);
   const body = (await res.json()) as { solana?: { usd?: number } };
   const p = body.solana?.usd;
@@ -26,10 +36,11 @@ async function coingecko(): Promise<SpotReading> {
   return { price: p, source: "coingecko-simple-price", at: new Date().toISOString() };
 }
 
+/** SOL/USD: CoinGecko first, Jupiter Price v3 if CoinGecko is unreachable. */
 export async function solSpot(): Promise<SpotReading> {
   try {
-    return await jupiter();
-  } catch (e) {
     return await coingecko();
+  } catch (e) {
+    return await jupiter();
   }
 }
