@@ -216,11 +216,11 @@ export function LeaderboardView() {
   const orderCls = ["order-2 sm:order-1", "order-1 sm:order-2", "order-3"];
 
   return (
-    <section aria-labelledby="arena-board-title" className="mx-auto max-w-6xl px-4 pb-8 pt-5">
+    <section aria-labelledby="arena-board-title" className="mx-auto max-w-[1280px] px-4 pb-8 pt-5">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div className="min-w-0">
           <h2 id="arena-board-title" className="flex items-center gap-2 text-[20px] font-bold sm:text-[22px]">
-            <Trophy size={20} aria-hidden className="text-[#f5c542]" /> Weekly Leaderboard
+            <Trophy size={20} aria-hidden className="text-[#a6d2f9]" /> Weekly Leaderboard
           </h2>
           <p className="mt-0.5 text-[13px] text-fg-muted">
             Season {board.season.seasonNumber} · ranked by net P&amp;L on Hourly Race bets · Solana devnet test mUSDC

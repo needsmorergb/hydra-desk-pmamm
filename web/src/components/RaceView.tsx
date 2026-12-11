@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode 
 import { CheckCircle2, Check, ChevronDown, Clock, Copy, ExternalLink, Share2, Trophy, Wallet, X } from "lucide-react";
 import type { PmAmmState } from "../hooks/usePmAmm";
 import { safeQuote } from "../hooks/usePmAmm";
-import { usePmRace, type PmRaceState, type RaceItemView, type RaceLegView } from "../hooks/usePmRace";
+import { type PmRaceState, type RaceItemView, type RaceLegView } from "../hooks/usePmRace";
 import { fmtLeft, fmtShares, fmtUsd, formatSignedPct, solscanAcct, solscanTx } from "../lib/format";
 import { copyText, fmtCents, fmtDollars, utcTime } from "../lib/marketView";
 import {
@@ -342,6 +342,9 @@ function BetDrawer({
       autoFund: needsFunds,
     });
     if (res.ok) {
+      // positions re-read right away, then once more after the RPC has settled the new balance
+      void pm.refresh();
+      window.setTimeout(() => void pm.refresh(), 2500);
       onConfirmed({ ...snap, sig: res.sig });
       // best-effort arena record: never awaited, never blocks or fails the bet UX
       arenaCtx?.arena
@@ -498,7 +501,7 @@ function RaceReceipt({ r, onDismiss }: { r: RaceBetReceipt; onDismiss: () => voi
                     arenaCtx.arena.pickCardSpec({ ticker: r.ticker, name: r.name, mint: r.mint, side: r.side, usd: r.usd }),
                   )
                 }
-                className={`${action} hx-press gap-1.5 border-[#f5c542]/50 text-[#f5c542]`}
+                className={`${action} hx-press gap-1.5 border-[#a6d2f9]/50 text-[#a6d2f9]`}
               >
                 <Share2 size={14} aria-hidden /> Share Pick Flex Card
               </button>
@@ -1029,70 +1032,41 @@ function StandbyCard({
 
 // ---------------------------------------------------------------- view
 
-export function RaceView({ pm, onSwitchToSol }: { pm: PmAmmState; onSwitchToSol: () => void }) {
-  const rs = usePmRace(pm);
+export function RaceView({ pm, rs, onSwitchToSol }: { pm: PmAmmState; rs: PmRaceState; onSwitchToSol: () => void }) {
   const { data, current } = rs;
   const updated = formatUpdatedAgo(data?.asOf, rs.now);
   const feedLabel =
     rs.source === "api" ? "Hydra race API" : rs.source === "static" ? "Published race log" : "Race feed: --";
   return (
-    <section aria-labelledby="race-title" className="mx-auto max-w-6xl px-4 pb-10 pt-4">
-      <div className="card-arena hx-hero-stage">
-        <picture>
-          <source media="(min-width: 768px)" srcSet="./brand/hero/d-1920.webp" />
-          <img
-            src="./brand/hero/m-1080.webp"
-            alt=""
-            aria-hidden
-            decoding="async"
-            fetchPriority="high"
-            width={1080}
-            height={1920}
-            className="pointer-events-none absolute inset-x-0 top-0 h-[240px] w-full object-cover object-[50%_30%] md:inset-y-0 md:h-full md:object-[72%_28%]"
-          />
-        </picture>
-        <div aria-hidden className="hx-aurora-a" />
-        <div aria-hidden className="hx-aurora-b" />
-        <div aria-hidden className="hx-scan-grid" />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(6,8,16,0)_0px,rgba(6,8,16,0.25)_110px,rgba(6,8,16,0.85)_190px,#060810_240px)] md:bg-[linear-gradient(90deg,#060810_0%,rgba(6,8,16,0.92)_46%,rgba(6,8,16,0.42)_74%,rgba(6,8,16,0.12)_100%)]"
-        />
-        <div className="relative z-[2] px-5 pb-6 pt-[165px] md:max-w-[62%] md:px-9 md:py-12">
-          <ul className="hx-enter flex flex-wrap gap-1.5" aria-label="Race basics">
-            <li className="inline-flex items-center gap-1.5 rounded-full border border-accent/45 bg-ground/60 px-2.5 py-1 text-[11px] font-semibold tracking-[0.12em] text-accent-hi backdrop-blur-sm">
-              <span aria-hidden className="hx-beacon h-1.5 w-1.5 rounded-full bg-current" />
-              SOLANA DEVNET · TEST mUSDC
-            </li>
-            <li className="rounded-full border border-line-strong bg-ground/60 px-2.5 py-1 text-[11px] font-semibold tracking-[0.12em] text-fg-muted backdrop-blur-sm">
-              HYDRA NEVER TRADES THIS RACE
-            </li>
-          </ul>
-          <h1
-            id="race-title"
-            className="hx-enter mt-3 text-[30px] font-bold leading-[1.08] tracking-[-0.025em] sm:text-[40px] md:text-[46px]"
-            style={{ "--stagger": "60ms" } as CSSProperties}
-          >
-            5 AI-Scouted Solana Tokens. 1 Hour.{" "}
-            <span className="bg-gradient-to-r from-[#f6f7fa] via-[#a6d2f9] to-[#4ba1e4] bg-clip-text text-transparent">
-              Pick the Winner.
-            </span>
-          </h1>
-          <p
-            className="hx-enter mt-3 max-w-[60ch] text-[14.5px] leading-relaxed text-fg-muted sm:text-[15.5px]"
-            style={{ "--stagger": "120ms" } as CSSProperties}
-          >
-            Every hour, Hydra&apos;s 24/7 autonomous scouts surface 5 liquid Solana tokens. Bet free devnet mUSDC — no
-            wallet app needed, settled on-chain from 5-minute CoinGecko Onchain TWAPs.
+    <section aria-labelledby="race-title" className="mx-auto max-w-[1280px] px-4 pb-10 pt-4">
+      <div className="pm-stage" style={{ paddingBlock: "clamp(8px,2vw,24px) clamp(8px,2vw,24px)" }}>
+        <ul className="flex flex-wrap gap-2" aria-label="Race basics">
+          <li className="n-chip n-chip--devnet">
+            <i aria-hidden />
+            Solana devnet · test mUSDC
+          </li>
+          <li className="n-chip n-chip--paper">HYDRA never trades this race</li>
+        </ul>
+        <p className="n-eyebrow mt-5">Hourly Scout Race · Season 1</p>
+        <h1 id="race-title" className="n-display sb-h1">
+          5 AI-scouted Solana tokens. 1 hour. <span className="n-em">Pick the winner.</span>
+        </h1>
+        <p className="sb-lead mt-4">
+          Every hour, Hydra&apos;s autonomous scouts surface 5 liquid Solana tokens. Bet free devnet mUSDC, no wallet app
+          needed, settled on-chain from 5-minute CoinGecko Onchain TWAPs.
+        </p>
+        <ol className="mt-5 grid max-w-[640px] grid-cols-3 gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-fg-faint">
+          <li className="rounded-full border border-line px-3 py-2 text-center">1 · Pick</li>
+          <li className="rounded-full border border-line px-3 py-2 text-center">2 · Hour ends</li>
+          <li className="rounded-full border border-line px-3 py-2 text-center">3 · Rank climbs</li>
+        </ol>
+        {current && (
+          <p className="mt-3 text-[12px] text-fg-faint">
+            <span className="num">{updated}</span>
+            {" · "}
+            {feedLabel}
           </p>
-          {current && (
-            <p className="mt-2 text-[12px] text-fg-faint">
-              <span className="num">{updated}</span>
-              {" · "}
-              {feedLabel}
-            </p>
-          )}
-        </div>
+        )}
       </div>
 
       {rs.loadError && (

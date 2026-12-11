@@ -5,7 +5,7 @@ const CHIPS = ["24/7 Autonomous Swarm", "Deterministic Risk Cage", "Live Paper P
 /** Discovery card under both views: what trades behind the scouts that feed this arena. */
 export function HydraTeaser() {
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-10 pt-2" aria-labelledby="hydra-teaser-title">
+    <section className="mx-auto max-w-[1280px] px-4 pb-10 pt-2" aria-labelledby="hydra-teaser-title">
       <div className="card-arena hx-hero-stage">
         <picture>
           <source media="(min-width: 768px)" srcSet="./brand/feature-risk-1600.webp" />

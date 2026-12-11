@@ -86,7 +86,7 @@ export function MyArenaHud() {
 
   let distance: ReactNode;
   if (me?.inPrizeZone) {
-    distance = <span className="text-[#f5c542]">🏆 IN HYDRA ACCESS ZONE!</span>;
+    distance = <span className="text-[#a6d2f9]">🏆 IN HYDRA ACCESS ZONE!</span>;
   } else if (me && third) {
     const gap = third.netPnlUsdc - me.netPnlUsdc;
     distance =
@@ -98,7 +98,7 @@ export function MyArenaHud() {
         <span>Tied with #3: win your next race</span>
       );
   } else if (me) {
-    distance = <span className="text-[#f5c542]">A Top 3 slot is open</span>;
+    distance = <span className="text-[#a6d2f9]">A Top 3 slot is open</span>;
   } else {
     distance = <span className="text-fg-muted">Place a race bet to get ranked</span>;
   }
@@ -126,7 +126,7 @@ export function MyArenaHud() {
         <button
           type="button"
           onClick={() => ctx.openFlexCard(arena.rankCardSpec())}
-          className="hx-press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[10px] border border-[#f5c542]/50 bg-[#f5c542]/10 px-3 text-[13px] font-semibold text-[#f5c542] hover:bg-[#f5c542]/15 sm:min-h-9"
+          className="hx-press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[10px] border border-[#a6d2f9]/50 bg-[#a6d2f9]/10 px-3 text-[13px] font-semibold text-[#a6d2f9] hover:bg-[#a6d2f9]/15 sm:min-h-9"
         >
           <Share2 size={14} aria-hidden /> Share Flex Card
         </button>

@@ -1,12 +1,11 @@
+@layer theme, base, premium, components, utilities;
 @import "tailwindcss";
+/* Premium kit (Night): header, type scale, chips, buttons, race + sandbox plates. Lives in its own layer so Tailwind utilities still win. */
+@import "./premium/night.css" layer(premium);
+@import "./premium/pmamm-app.css" layer(premium);
+@import "./premium/pmamm-sandbox.css" layer(premium);
 
-/*
- * Self-hosted Hydra typefaces (same files and axes as hydra-web tokens.css).
- * Archivo is variable on wght + wdth; IBM Plex Mono ships real 400/500/600
- * cuts so `font-semibold` on mono text never falls back to faux bold.
- * Absolute /fonts/ paths are public-dir URLs; Vite rewrites them against
- * `base: "./"` at build time.
- */
+/* Archivo + IBM Plex Mono stay registered: the share flex card (lib/flexCard.ts) paints its canvas with them. */
 @font-face {
   font-family: "Archivo";
   font-style: normal;
@@ -43,28 +42,28 @@
  * Accent blue is the brand; green/red are reserved for YES/NO data only.
  */
 @theme {
-  --color-ground: #030409;
-  --color-surface: #0a0c14;
-  --color-well: #060810;
-  --color-raised: #11141f;
+  --color-ground: #06070a;
+  --color-surface: #0b0d11;
+  --color-well: #090b0f;
+  --color-raised: #12151a;
 
-  --color-line: rgba(150, 170, 255, 0.11);
-  --color-line-strong: rgba(150, 170, 255, 0.22);
+  --color-line: rgba(166, 210, 249, 0.14);
+  --color-line-strong: rgba(166, 210, 249, 0.28);
 
-  --color-fg: #f6f7fa;
-  --color-fg-muted: rgba(246, 247, 250, 0.78);
-  --color-fg-faint: rgba(246, 247, 250, 0.62);
+  --color-fg: #eef3f8;
+  --color-fg-muted: #aab5c1;
+  --color-fg-faint: #8d98a5;
 
   --color-accent: #4ba1e4;
   --color-accent-hi: #a6d2f9;
   --color-yes: #00ff9d;
-  --color-no: #ff3b6b;
+  --color-no: #ff2a5f;
   --color-warn: #ffaa00;
 
-  --font-sans: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --radius-card: 14px;
+  --radius-card: 22px;
 
   --animate-fade-in: fade-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-shimmer: shimmer 1.6s linear infinite;
@@ -110,19 +109,10 @@
     margin: 0;
     min-height: 100vh;
     background-color: var(--color-ground);
-    /* electric-blue aurora at the top + a 64px hairline grid that fades out */
-    background-image:
-      radial-gradient(ellipse 90% 520px at 50% -160px, rgba(75, 161, 228, 0.26), transparent 70%),
-      radial-gradient(ellipse 50% 360px at 85% -60px, rgba(120, 90, 255, 0.12), transparent 70%),
-      linear-gradient(rgba(150, 170, 255, 0.045) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(150, 170, 255, 0.045) 1px, transparent 1px);
-    background-size:
-      100% 100%,
-      100% 100%,
-      64px 64px,
-      64px 64px;
-    background-repeat: no-repeat, no-repeat, repeat, repeat;
-    background-position: 0 0, 0 0, center top, center top;
+    /* one cobalt glow at the top; no grid, no aurora */
+    background-image: radial-gradient(60% 55% at 50% 0%, rgba(27, 92, 168, 0.42), rgba(27, 92, 168, 0) 70%);
+    background-repeat: no-repeat;
+    background-size: 100% 900px;
     color: var(--color-fg);
     font-family: var(--font-sans);
     font-size: 15px;
@@ -189,18 +179,22 @@
     font-feature-settings: "tnum" 1, "zero" 1;
   }
 
-  /* obsidian card: 1px specular top hairline + soft elevation, one box-shadow */
+  /* premium plate: frosted glass, ice hairline, cobalt corner light */
   .card {
-    background: var(--color-surface);
-    border: 1px solid var(--color-line);
+    position: relative;
+    background:
+      radial-gradient(80% 60% at 0% 0%, rgba(75, 161, 228, 0.12), transparent 55%),
+      var(--pm-plate);
+    border: 1px solid var(--color-line-strong);
     border-radius: var(--radius-card);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.06),
-      0 8px 24px rgba(0, 0, 0, 0.35);
+      inset 0 1px 0 rgba(255, 255, 255, 0.13),
+      0 40px 100px -50px rgba(27, 92, 168, 0.75),
+      var(--pm-shadow);
     transition: border-color 160ms ease;
   }
   .card:hover {
-    border-color: var(--color-line-strong);
+    border-color: rgba(166, 210, 249, 0.4);
   }
 
   .well {
@@ -239,19 +233,16 @@
 }
 
 @layer components {
-  /* arena card: rim glow + one specular beam across the top edge */
+  /* stage card: same plate, one ice specular line across the top edge */
   .card-arena {
     position: relative;
     background:
-      radial-gradient(120% 80% at 0% 0%, rgba(75, 161, 228, 0.1), transparent 55%),
-      var(--color-surface);
-    border: 1px solid rgba(110, 170, 255, 0.24);
-    border-radius: 18px;
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.08),
-      0 0 0 1px rgba(75, 161, 228, 0.06),
-      0 0 32px -6px rgba(75, 161, 228, 0.35),
-      0 18px 48px -12px rgba(0, 0, 0, 0.7);
+      radial-gradient(90% 70% at 0% 0%, rgba(75, 161, 228, 0.14), transparent 60%),
+      linear-gradient(165deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.016) 55%),
+      rgba(11, 13, 17, 0.92);
+    border: 1px solid var(--color-line-strong);
+    border-radius: 24px;
+    box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.9);
   }
   .card-arena::before {
     content: "";
@@ -262,15 +253,8 @@
     height: 1px;
     z-index: 3;
     pointer-events: none;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      rgba(166, 210, 249, 0.9) 35%,
-      #ffffff 50%,
-      rgba(166, 210, 249, 0.9) 65%,
-      transparent
-    );
-    opacity: 0.75;
+    background: linear-gradient(90deg, transparent, rgba(166, 210, 249, 0.8) 50%, transparent);
+    opacity: 0.6;
   }
 
   /* electric CTA: brand blue gradient, dark bold text, glow + inner edge */
@@ -278,18 +262,14 @@
     position: relative;
     overflow: hidden;
     isolation: isolate;
-    background: linear-gradient(180deg, #67baf5 0%, #4ba1e4 100%);
-    color: #020205;
+    background: linear-gradient(135deg, #4ba1e4, #1b5ca8 70%);
+    color: #fff;
     font-weight: 700;
-    border: 1px solid rgba(166, 210, 249, 0.7);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.45),
-      inset 0 -1px 0 rgba(0, 30, 70, 0.35),
-      0 0 0 1px rgba(75, 161, 228, 0.25),
-      0 6px 24px -4px rgba(75, 161, 228, 0.65);
+    border: 1px solid transparent;
+    box-shadow: 0 8px 30px -8px rgba(75, 161, 228, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.3);
   }
   .btn-electric:hover {
-    background: linear-gradient(180deg, #7cc6f8 0%, #58ace9 100%);
+    background: linear-gradient(135deg, #6bb4ee, #1b5ca8 70%);
   }
   .btn-electric:disabled {
     opacity: 0.55;
@@ -680,10 +660,10 @@ html.hx-paused *::after {
   /* gold-tinted variant of .card-arena for the season banner */
   .card-arena.arena-gold {
     background:
-      radial-gradient(90% 140% at 0% 0%, rgba(245, 197, 66, 0.14), transparent 55%),
+      radial-gradient(90% 140% at 0% 0%, rgba(75, 161, 228, 0.1), transparent 55%),
       radial-gradient(90% 140% at 100% 100%, rgba(75, 161, 228, 0.14), transparent 60%),
       var(--color-surface);
-    border-color: rgba(245, 197, 66, 0.32);
+    border-color: rgba(166, 210, 249, 0.28);
   }
   /* the glowing "top 3 win" cutoff line under the podium */
   .arena-cutoff {
@@ -691,18 +671,68 @@ html.hx-paused *::after {
     display: flex;
     align-items: center;
     gap: 12px;
-    color: #f5c542;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    font-size: 12px;
-    text-shadow: 0 0 12px rgba(245, 197, 66, 0.55);
+    color: var(--color-accent-hi);
+    font-family: var(--font-mono);
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    font-size: 11px;
   }
   .arena-cutoff::before,
   .arena-cutoff::after {
     content: "";
     flex: 1;
     height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(245, 197, 66, 0.85), transparent);
-    box-shadow: 0 0 10px rgba(245, 197, 66, 0.6);
+    background: linear-gradient(90deg, transparent, rgba(166, 210, 249, 0.6), transparent);
   }
+}
+
+/* premium cuts: aurora, scan grid, sonar and urgent loops, CTA/crest shimmer are gone */
+.hx-aurora-a,
+.hx-aurora-b,
+.hx-scan-grid,
+.hx-shimmer-cta::after,
+.hx-crest-glint::after,
+.hx-beacon::after {
+  display: none !important;
+}
+.hx-countdown-urgent {
+  animation: none !important;
+  text-shadow: none !important;
+}
+
+/* app tabs are buttons here (they switch in-page views), same pill as the preview's anchors */
+.pm-apptabs .pm-apptab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font: 600 0.9rem/1 var(--n-ui);
+  letter-spacing: -0.005em;
+  color: var(--n-text-2);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.pm-apptabs .pm-apptab:hover {
+  color: var(--n-text);
+  background: rgba(166, 210, 249, 0.08);
+}
+.pm-apptabs .pm-apptab[aria-current="page"] {
+  color: #06070a;
+  background: linear-gradient(135deg, #fff, var(--n-ice));
+  box-shadow: 0 6px 24px -8px rgba(166, 210, 249, 0.7);
+}
+@media (max-width: 760px) {
+  .pm-apptabs .pm-apptab {
+    flex: 1;
+    justify-content: center;
+    padding: 0 10px;
+  }
+}
+/* wallet icon sizing now that the pill uses the kit class */
+.pm-wallet svg {
+  width: 18px;
+  height: 18px;
 }

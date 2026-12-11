@@ -53,7 +53,7 @@ function LimitBlock({ title, children }: { title: string; children: ReactNode })
 export function Footer() {
   return (
     <footer className="mt-16 border-t border-line">
-      <div className="mx-auto max-w-6xl px-4 py-10">
+      <div className="mx-auto max-w-[1280px] px-4 py-10">
         <div className="card flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-3.5">
             <BrandMark size={44} alt="" className="mt-0.5" />

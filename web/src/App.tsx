@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
-import { ExternalLink, Trophy, X } from "lucide-react";
+import { ExternalLink, X } from "lucide-react";
 import { usePmAmm } from "./hooks/usePmAmm";
+import { usePmRace } from "./hooks/usePmRace";
+import { deriveMarketView } from "./lib/marketView";
 import type { ToastItem } from "./lib/types";
 import { solscanTx } from "./lib/format";
 import { Navbar } from "./components/Navbar";
@@ -9,7 +11,6 @@ import { Footer } from "./components/Footer";
 import { TradingWorkspace } from "./components/TradingWorkspace";
 import { LowerWorkbench } from "./components/LowerWorkbench";
 import { RaceView } from "./components/RaceView";
-import { TabList, panelId, tabId } from "./components/TabList";
 import { HydraTeaser } from "./components/HydraTeaser";
 import { ArenaContext, useArenaLeaderboard, type ArenaCtx } from "./hooks/useArenaLeaderboard";
 import type { FlexCardSpec } from "./lib/flexCard";
@@ -34,7 +35,7 @@ function Toasts({ items, onDismiss }: { items: ToastItem[]; onDismiss: (id: numb
         <div
           key={t.id}
           role={t.kind === "err" ? "alert" : "status"}
-          className={`pointer-events-auto w-full animate-fade-in rounded-[12px] border border-line-strong border-l-[3px] bg-raised px-4 py-3 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.9)] ${TOAST_TONE[t.kind]}`}
+          className={`pointer-events-auto w-full animate-fade-in rounded-[16px] border border-line-strong border-l-[3px] bg-raised px-4 py-3 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.9)] ${TOAST_TONE[t.kind]}`}
         >
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
@@ -69,39 +70,12 @@ function Toasts({ items, onDismiss }: { items: ToastItem[]; onDismiss: (id: numb
 type Mode = "race" | "leaderboard" | "sol";
 const MODES: readonly Mode[] = ["race", "leaderboard", "sol"];
 
-const MODE_TABS: { key: Mode; label: ReactNode }[] = [
-  {
-    key: "race",
-    label: (
-      <>
-        <span className="sm:hidden">Race</span>
-        <span className="hidden sm:inline">Hourly 5-Token Race</span>
-      </>
-    ),
-  },
-  {
-    key: "leaderboard",
-    label: (
-      <span className="inline-flex items-center gap-1.5">
-        <Trophy size={14} aria-hidden className="text-[#f5c542]" />
-        <span className="sm:hidden">Ranks</span>
-        <span className="hidden sm:inline">Weekly Leaderboard</span>
-        <span className="hidden rounded-full border border-[#f5c542]/50 bg-[#f5c542]/10 px-1.5 py-px text-[10px] font-bold tracking-[0.08em] text-[#f5c542] sm:inline">
-          TOP 3 PRIZE
-        </span>
-      </span>
-    ),
-  },
-  {
-    key: "sol",
-    label: (
-      <>
-        <span className="sm:hidden">SOL Sandbox</span>
-        <span className="hidden sm:inline">SOL Price Sandbox</span>
-      </>
-    ),
-  },
-];
+const MODE_LABEL: Record<Mode, ReactNode> = {
+  race: "Scout Race",
+  sol: "SOL Sandbox",
+  leaderboard: "Season ladder",
+};
+const MODE_ORDER: readonly Mode[] = ["race", "sol", "leaderboard"];
 
 /** `#race` / `#leaderboard` / `#sol` pick the view; any other hash (e.g. the skip link's #main-content) is ignored. */
 function modeFromHash(): Mode | null {
@@ -114,6 +88,17 @@ export function App() {
   // a `?market=` deep link targets the SOL desk, so it opens there unless the hash says otherwise
   const [mode, setModeState] = useState<Mode>(() => modeFromHash() ?? (pm.linkedMarketPda ? "sol" : "race"));
   const modeBase = useId();
+  const rs = usePmRace(pm);
+  // header badge: LIVE only while a race is tradable or a market is genuinely open
+  const live = useMemo(() => {
+    if (rs.current?.tradable) return true;
+    const now = Math.floor(Date.now() / 1000);
+    return pm.markets.some((m) => {
+      const st = deriveMarketView(m, pm.spot, now).state;
+      return !st.resolved && !st.expired;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rs.current, rs.now, pm.markets, pm.spot]);
 
   const setMode = useCallback((m: Mode) => {
     setModeState(m);
@@ -162,29 +147,33 @@ export function App() {
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
-      <Navbar pm={pm} />
+      <Navbar pm={pm} live={live} />
       <main id="main-content" tabIndex={-1} className="outline-none">
-        <div className="mx-auto max-w-6xl px-4 pt-4">
-          <TabList
-            tabs={MODE_TABS}
-            value={mode}
-            onChange={setMode}
-            idBase={modeBase}
-            ariaLabel="Choose a view"
-            variant="segmented"
-            fullWidthMobile
-            mobileCols={3}
-          />
+        <div className="n-wrap pt-5">
+          <nav className="pm-apptabs" aria-label="pm-AMM app">
+            {MODE_ORDER.map((m) => (
+              <button
+                key={m}
+                type="button"
+                id={`${modeBase}-${m}`}
+                aria-current={mode === m ? "page" : undefined}
+                onClick={() => setMode(m)}
+                className="pm-apptab"
+              >
+                {MODE_LABEL[m]}
+              </button>
+            ))}
+          </nav>
         </div>
-        <div role="tabpanel" id={panelId(modeBase, mode)} aria-labelledby={tabId(modeBase, mode)}>
+        <div id={`${modeBase}-panel`} aria-labelledby={`${modeBase}-${mode}`}>
           {mode !== "sol" && (
-            <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 pt-3">
+            <div className="mx-auto flex max-w-[1280px] flex-col gap-3 px-4 pt-3">
               <ArenaBanner onLeaderboard={mode === "leaderboard"} />
               <MyArenaHud />
             </div>
           )}
           {mode === "race" ? (
-            <RaceView pm={pm} onSwitchToSol={() => setMode("sol")} />
+            <RaceView pm={pm} rs={rs} onSwitchToSol={() => setMode("sol")} />
           ) : mode === "leaderboard" ? (
             <LeaderboardView />
           ) : (

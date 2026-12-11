@@ -137,7 +137,7 @@ export function TradingWorkspace({ pm }: { pm: PmAmmState }) {
   const receiptQuestion = receipt ? (receiptMarket ? marketQuestion(receiptMarket) : receipt.marketName) : "";
 
   return (
-    <section aria-label="Trading desk" className="mx-auto max-w-6xl px-4 pt-6 pb-8 sm:pt-8">
+    <section aria-label="Trading desk" className="mx-auto max-w-[1280px] px-4 pt-6 pb-8 sm:pt-8">
       {pm.initialLoading ? (
         <DeskSkeleton />
       ) : (
