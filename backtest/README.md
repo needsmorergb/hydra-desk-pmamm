@@ -9,8 +9,9 @@ its own rule and risk cage have done?
 
 ## How it works
 
-1. **Data (CoinGecko API).** For each coin, `fetch` looks up its Solana mint, finds its deepest
-   Solana pool through CoinGecko's onchain data, and downloads 5-minute USD candles for that
+1. **Data (CoinGecko API).** For each coin, `fetch` looks up its Solana mint, finds its busiest
+   Solana pool through CoinGecko's onchain data (most 24h volume among pools with at least
+   $50k of liquidity; SOL is priced only against USDC or USDT), and downloads 5-minute USD candles for that
    pool. It also pulls CoinGecko's aggregated hourly price to cross-check the pool series.
 2. **Markets.** Every hour it opens three markets per coin, with strikes at spot and 1% either
    side, exactly like `pnpm agent create`: strike rounded, pool opened at the model's fair
@@ -40,18 +41,45 @@ Node 22.18 or newer (it runs TypeScript directly; no build step, no dependencies
 ```bash
 cd backtest
 pnpm demo                 # synthetic data, no key, no network: proves the pipeline end to end
-pnpm test                 # 26 tests, including a no-lookahead check
+pnpm test                 # 27 tests, including a no-lookahead check
 cp .env.example .env      # then put your CoinGecko key in .env (read automatically)
 pnpm fetch -- --days 30   # about 12 API calls per coin; demo plan rate limit respected
 pnpm run run              # writes out/report.md, out/summary.json, out/decisions.jsonl
 ```
+
+## Results (real data, run Dec 11, 2026)
+
+Nov 10 to Dec 11, 2026, 8 coins (SOL, JUP, JTO, RAY, PYTH, BONK, WIF, POPCAT), 17,250 markets,
+about 96 API calls on a paid plan. The files in `out/` in this repo are from the synthetic demo;
+run `pnpm fetch` and `pnpm run run` with your own key to reproduce these.
+
+| Model | Brier, 60m left | 30m | 15m | 5m |
+|---|---|---|---|---|
+| fixed-0.7 | 0.1678 | 0.1166 | 0.0768 | 0.0434 |
+| trailing-24h | 0.1666 | 0.1158 | 0.0785 | 0.0454 |
+
+![Brier score by time left](docs/brier-by-time-left.png)
+
+- **Accuracy.** Against always saying 50% (0.250), the Brier skill is about 0.33 with an hour
+  left and 0.82 with five minutes left.
+- **Calibration.** The fixed model is overconfident in the tails: when it says 91%, YES happens
+  85% of the time. The trailing model under-reacts in the middle: when it says 24%, YES happens
+  16% of the time.
+- **Desk.** About 86,000 trades per model; the worst single market lost $30. The isolated-pool
+  P&L ($329k fixed, $210k trailing) only shows the model beat a stale price after fees; see the
+  limits below. It is not a return forecast.
+
+![Calibration with 60 minutes left](docs/calibration-60m.png)
+
+Pools used: SOL/USDC (Orca), JUP/SOL (Orca), JTO/JitoSOL (Orca), RAY/SOL (Raydium CLMM),
+PYTH/SOL, BONK/SOL (Orca), WIF/SOL (Raydium), POPCAT/SOL (Raydium).
 
 ## How the CoinGecko API is used
 
 | Endpoint | What for |
 |---|---|
 | `/coins/{id}` | Solana mint of each coin |
-| `/onchain/networks/solana/tokens/{mint}/pools` | the deepest Solana pool for that mint |
+| `/onchain/networks/solana/tokens/{mint}/pools` | the busiest Solana pool for that mint (24h volume, at least $50k liquidity) |
 | `/onchain/networks/solana/pools/{pool}/ohlcv/minute?aggregate=5` | 5-minute USD candles: the price the desk decides and settles on |
 | `/coins/{id}/market_chart/range` | aggregated hourly price, to check the pool series |
 | `/simple/price` (live agent) | SOL/USD spot for live markets; Jupiter Price v3 is only the fallback |
