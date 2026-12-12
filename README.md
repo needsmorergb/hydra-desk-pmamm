@@ -16,6 +16,62 @@ Context: Hydra is a hosted trading-agent product; this repo is a standalone, MIT
 experiment that shows how an agent of that kind can make markets on the pm-AMM. It shares no code
 with Hydra.
 
+## Long Tail hackathon (CoinGecko x Superteam, Dec 2026)
+
+For the Long Tail hackathon we added a **backtest** (`backtest/`) that replays the desk's own
+decision rule and risk cage on 30 days of hourly "COIN > strike at HH:00Z?" markets for 8 Solana
+tokens, priced from CoinGecko's onchain DEX data. It answers one question: how good is the
+desk's fair value, and what would its cage have done? CoinGecko is also the live agent's main
+price source.
+
+Real-data run on Dec 11 (Nov 10 to Dec 11, 2026): 17,250 markets on SOL, JUP, JTO, RAY, PYTH,
+BONK, WIF and POPCAT, strikes at spot and 1% either side.
+
+| Volatility model | Brier, 60 min left | 30 min | 15 min | 5 min |
+|---|---|---|---|---|
+| Fixed 70% (live desk default) | 0.168 | 0.117 | 0.077 | 0.043 |
+| Trailing 24h realised | 0.167 | 0.116 | 0.079 | 0.045 |
+
+Always saying 50% scores 0.250, so the fair value removes about a third of that error with an
+hour left and over 80% with five minutes left. The fixed model is a little overconfident in the
+tails; the trailing model under-reacts in the middle. Details, charts and limits are in
+[backtest/README.md](backtest/README.md).
+
+![Brier score by time left](backtest/docs/brier-by-time-left.png)
+
+### Try it in two minutes
+
+Node 22.18 or newer; no install step and no key needed for the demo.
+
+```bash
+cd backtest
+npm run demo              # synthetic data, no network: runs the whole pipeline
+npm test                  # 27 tests, including a no-lookahead check
+cp .env.example .env      # add your own CoinGecko API key to backtest/.env
+npm run fetch -- --days 30
+npm run run               # writes backtest/out/report.md and summary.json
+```
+
+### How the CoinGecko API is used
+
+- **Onchain pools and 5-minute candles** (`/onchain/networks/solana/...`): the busiest Solana
+  pool for each token and its USD price, which the desk decides and settles on.
+- **Coin data and hourly prices** (`/coins/{id}`, `/coins/{id}/market_chart/range`): each
+  token's Solana mint, and an aggregated price to cross-check the pool series.
+- **Spot price** (`/simple/price`): the live agent's SOL/USD reading when it lists and resolves
+  devnet markets; Jupiter is only the fallback.
+
+The full endpoint list is in [backtest/README.md](backtest/README.md#how-the-coingecko-api-is-used).
+
+### How Solana is used
+
+The markets are pm-AMM markets on Solana (devnet program
+`GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`); the backtest prices them with the same curve
+math the agent uses on-chain, and the price data comes from Solana DEX pools such as Orca and Raydium.
+The live devnet transactions are listed under [Proof (devnet)](#proof-devnet).
+
+Data by CoinGecko API.
+
 ## What it does
 
 1. **Lists markets.** Every hour (configurable) the agent reads SOL/USD from the CoinGecko API
