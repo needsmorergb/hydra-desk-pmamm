@@ -16,6 +16,33 @@ Context: Hydra is a hosted trading-agent product; this repo is a standalone, MIT
 experiment that shows how an agent of that kind can make markets on the pm-AMM. It shares no code
 with Hydra.
 
+## Screenshots
+
+The live app at <https://pmamm-deploy.vercel.app>, desktop (1440x900) on the left and phone (412x915) on the right. The tabs are also reachable by URL hash (`#race`, `#sol`, `#leaderboard`, `#backtest`).
+
+<table>
+  <tr><td colspan="2"><b>Scout Race</b>: the hourly race. Five AI-scouted Solana tokens; pick the winner with free devnet mUSDC.</td></tr>
+  <tr>
+    <td align="center" valign="top"><img src="docs/screenshots/desktop-race.png" width="620" alt="Scout Race, desktop"></td>
+    <td align="center" valign="top"><img src="docs/screenshots/phone-race.png" width="210" alt="Scout Race, phone"></td>
+  </tr>
+  <tr><td colspan="2"><b>SOL Sandbox</b>: call SOL's next 15 minutes on the pm-AMM, or launch your own devnet market.</td></tr>
+  <tr>
+    <td align="center" valign="top"><img src="docs/screenshots/desktop-sol.png" width="620" alt="SOL Sandbox, desktop"></td>
+    <td align="center" valign="top"><img src="docs/screenshots/phone-sol.png" width="210" alt="SOL Sandbox, phone"></td>
+  </tr>
+  <tr><td colspan="2"><b>Season ladder</b>: the weekly leaderboard and the Top 3 podium.</td></tr>
+  <tr>
+    <td align="center" valign="top"><img src="docs/screenshots/desktop-leaderboard.png" width="620" alt="Season ladder, desktop"></td>
+    <td align="center" valign="top"><img src="docs/screenshots/phone-leaderboard.png" width="210" alt="Season ladder, phone"></td>
+  </tr>
+  <tr><td colspan="2"><b>Backtest</b>: the Dec 11 run of the desk's fair value on 17,250 real hourly markets.</td></tr>
+  <tr>
+    <td align="center" valign="top"><img src="docs/screenshots/desktop-backtest.png" width="620" alt="Backtest, desktop"></td>
+    <td align="center" valign="top"><img src="docs/screenshots/phone-backtest.png" width="210" alt="Backtest, phone"></td>
+  </tr>
+</table>
+
 ## Long Tail hackathon (CoinGecko x Superteam, Dec 2026)
 
 For the Long Tail hackathon we added a **backtest** (`backtest/`) that replays the desk's own
