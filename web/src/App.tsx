@@ -18,6 +18,7 @@ import { ArenaBanner } from "./components/ArenaBanner";
 import { MyArenaHud } from "./components/MyArenaHud";
 import { LeaderboardView } from "./components/LeaderboardView";
 import { FlexCardModal } from "./components/FlexCardModal";
+import { BacktestView } from "./components/BacktestView";
 
 const TOAST_TONE: Record<ToastItem["kind"], string> = {
   ok: "border-l-accent",
@@ -67,17 +68,18 @@ function Toasts({ items, onDismiss }: { items: ToastItem[]; onDismiss: (id: numb
   );
 }
 
-type Mode = "race" | "leaderboard" | "sol";
-const MODES: readonly Mode[] = ["race", "leaderboard", "sol"];
+type Mode = "race" | "leaderboard" | "sol" | "backtest";
+const MODES: readonly Mode[] = ["race", "leaderboard", "sol", "backtest"];
 
 const MODE_LABEL: Record<Mode, ReactNode> = {
   race: "Scout Race",
   sol: "SOL Sandbox",
   leaderboard: "Season ladder",
+  backtest: "Backtest",
 };
-const MODE_ORDER: readonly Mode[] = ["race", "sol", "leaderboard"];
+const MODE_ORDER: readonly Mode[] = ["race", "sol", "leaderboard", "backtest"];
 
-/** `#race` / `#leaderboard` / `#sol` pick the view; any other hash (e.g. the skip link's #main-content) is ignored. */
+/** `#race` / `#leaderboard` / `#sol` / `#backtest` pick the view; any other hash (e.g. the skip link's #main-content) is ignored. */
 function modeFromHash(): Mode | null {
   const h = window.location.hash.slice(1);
   return (MODES as readonly string[]).includes(h) ? (h as Mode) : null;
@@ -107,7 +109,7 @@ export function App() {
   }, []);
 
   // one arena poller for the whole page (banner, HUD, podium, race bet records, flex cards)
-  const arena = useArenaLeaderboard(pm.burnerAddress, mode !== "sol");
+  const arena = useArenaLeaderboard(pm.burnerAddress, mode === "race" || mode === "leaderboard");
   const [flexCard, setFlexCard] = useState<FlexCardSpec | null>(null);
   const arenaCtx = useMemo<ArenaCtx>(
     () => ({
@@ -166,7 +168,7 @@ export function App() {
           </nav>
         </div>
         <div id={`${modeBase}-panel`} aria-labelledby={`${modeBase}-${mode}`}>
-          {mode !== "sol" && (
+          {(mode === "race" || mode === "leaderboard") && (
             <div className="mx-auto flex max-w-[1280px] flex-col gap-3 px-4 pt-3">
               <ArenaBanner onLeaderboard={mode === "leaderboard"} />
               <MyArenaHud />
@@ -176,6 +178,8 @@ export function App() {
             <RaceView pm={pm} rs={rs} onSwitchToSol={() => setMode("sol")} />
           ) : mode === "leaderboard" ? (
             <LeaderboardView />
+          ) : mode === "backtest" ? (
+            <BacktestView />
           ) : (
             <>
               <Hero pm={pm} />
