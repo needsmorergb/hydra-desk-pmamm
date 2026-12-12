@@ -725,10 +725,20 @@ html.hx-paused *::after {
   box-shadow: 0 6px 24px -8px rgba(166, 210, 249, 0.7);
 }
 @media (max-width: 760px) {
+  /* four tabs: scroll sideways on a phone instead of squeezing the labels */
+  .pm-apptabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .pm-apptabs::-webkit-scrollbar {
+    display: none;
+  }
   .pm-apptabs .pm-apptab {
-    flex: 1;
+    flex: 1 0 auto;
     justify-content: center;
-    padding: 0 10px;
+    padding: 0 14px;
+    white-space: nowrap;
   }
 }
 /* wallet icon sizing now that the pill uses the kit class */

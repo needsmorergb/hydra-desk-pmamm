@@ -20,6 +20,7 @@ import { useTickFlash } from "../hooks/useTickFlash";
 import { useArena } from "../hooks/useArenaLeaderboard";
 import { SparkBurst } from "./SparkBurst";
 import { TabList, panelId, tabId } from "./TabList";
+import { CoinGeckoAttribution } from "./CoinGeckoAttribution";
 
 const BET_CHIPS = [1, 5, 10, 25] as const;
 const RAW = 1_000_000;
@@ -1055,6 +1056,7 @@ export function RaceView({ pm, rs, onSwitchToSol }: { pm: PmAmmState; rs: PmRace
           Every hour, Hydra&apos;s autonomous scouts surface 5 liquid Solana tokens. Bet free devnet mUSDC, no wallet app
           needed, settled on-chain from 5-minute CoinGecko Onchain TWAPs.
         </p>
+        <CoinGeckoAttribution className="mt-2" />
         <ol className="mt-5 grid max-w-[640px] grid-cols-3 gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-fg-faint">
           <li className="rounded-full border border-line px-3 py-2 text-center">1 · Pick</li>
           <li className="rounded-full border border-line px-3 py-2 text-center">2 · Hour ends</li>
